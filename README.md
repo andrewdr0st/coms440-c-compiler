@@ -1,5 +1,5 @@
 # Andrew-Drost-4400-Compiler
-Compiler project for 4400
+C compiler project for COMS 4400
 
 ## Build & Run
 ```console

@@ -1,6 +1,16 @@
+CC = gcc
+CFLAGS = -Wall
 
-make: main.o
-	gcc -o mycc main.o
+SRC = main.c lexer.c bitset.c
+OBJ = $(SRC:.c=.o)
+
+default: mycc
+
+mycc: $(OBJ)
+	$(CC) -o $@ $^
+
+%.o: %.c
+	$(CC) $(CFLAGS) -c -o $@ $<
 
 clean:
 	rm -f mycc *.o

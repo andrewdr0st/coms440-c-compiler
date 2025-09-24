@@ -20,11 +20,11 @@ int main(int argc, char* argv[]) {
             }
             initBitsets();
             lxr = createLexer(argv[2]);
-            token test;
-            test.value = 10;
-            test.lexeme = "bruh";
-            lxr->current = test;
-            writeToken(lxr);
+            nextToken(lxr);
+            while (!lxr->finished) {
+                writeToken(lxr);
+                nextToken(lxr);
+            }
             destroyLexer(lxr);
         }
     }

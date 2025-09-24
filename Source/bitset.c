@@ -9,7 +9,7 @@ bitset createBitset(char* characters) {
 
     char* ptr = characters;
     while (*ptr) {
-        bs[*ptr / 8] |= (*ptr % 8);
+        bs[*ptr / 8] |= 1U << (*ptr % 8);
         ptr++;
     }
 
@@ -21,5 +21,5 @@ void deleteBitset(bitset bs) {
 }
 
 int checkBitset(bitset bs, char c) {
-    return bs[c / 8] & (c % 8);
+    return bs[c / 8] & 1U << (c % 8);
 }

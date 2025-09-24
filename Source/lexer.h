@@ -3,6 +3,12 @@
 
 #include <stdio.h>
 
+#define LEXEME_MAX_LEN 1024
+#define IDEN_MAX_LEN 48
+#define INT_LIT_MAX_LEN 48
+#define REAL_LIT_MAX_LEN 48
+#define STR_LIT_MAX_LEN 1024
+
 #define TYPE_VAL 301
 #define TYPE_LEX "Type"
 #define CHAR_LIT_VAL 302
@@ -37,7 +43,7 @@
 
 typedef struct {
     unsigned value;
-    const char* lexeme;
+    char* lexeme;
 } token;
 
 typedef struct {
@@ -46,6 +52,7 @@ typedef struct {
     FILE* outfile;
     unsigned lineno;
     token current;
+    int finished;
 } lexer;
 
 void initBitsets();
@@ -53,5 +60,6 @@ lexer* createLexer(const char*);
 void destroyLexer(lexer*);
 void nextToken(lexer*);
 void writeToken(lexer*);
+int check2charOp(lexer*, char);
 
 #endif

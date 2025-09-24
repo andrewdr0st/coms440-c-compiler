@@ -4,6 +4,7 @@
 
 bitset createBitset(char* characters) {
     bitset bs = malloc(BITSET_LEN);
+    if (!bs) return NULL;
     memset(bs, 0, BITSET_LEN);
 
     char* ptr = characters;
@@ -20,5 +21,5 @@ void deleteBitset(bitset bs) {
 }
 
 int checkBitset(bitset bs, char c) {
-    return bs[c / 8] &= (c % 8);
+    return bs[c / 8] & (c % 8);
 }

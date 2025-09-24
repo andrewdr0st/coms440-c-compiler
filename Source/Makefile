@@ -13,5 +13,5 @@ mycc: $(OBJ)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 clean:
-	rm -f mycc *.o
+	rm -f mycc *.o *.lexer
 

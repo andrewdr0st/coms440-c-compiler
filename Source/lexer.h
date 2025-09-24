@@ -35,28 +35,6 @@
 #define ARROW_VAL 365
 #define MOD_EQ_VAL 366
 
-#define NUM_KEYWORDS 16
-#define KEYWORD_MAX_LEN 10
-
-const char keywords[NUM_KEYWORDS][KEYWORD_MAX_LEN] = {
-    "const",
-    "struct",
-    "for",
-    "while",
-    "do",
-    "if",
-    "else",
-    "break",
-    "continue",
-    "return",
-    "switch",
-    "case",
-    "default",
-    "true",
-    "false",
-    "bool"
-};
-
 typedef struct {
     unsigned value;
     const char* lexeme;
@@ -64,9 +42,16 @@ typedef struct {
 
 typedef struct {
     const char* filename;
-    FILE* file;
+    FILE* infile;
+    FILE* outfile;
     unsigned lineno;
     token current;
 } lexer;
+
+void initBitsets();
+lexer* createLexer(const char*);
+void destroyLexer(lexer*);
+void nextToken(lexer*);
+void writeToken(lexer*);
 
 #endif

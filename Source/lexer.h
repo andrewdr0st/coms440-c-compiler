@@ -48,6 +48,7 @@ typedef struct {
 
 typedef struct {
     const char* filename;
+    char* outfilename;
     FILE* infile;
     FILE* outfile;
     unsigned lineno;
@@ -60,6 +61,7 @@ lexer* createLexer(const char*);
 void destroyLexer(lexer*);
 void nextToken(lexer*);
 void writeToken(lexer*);
+void lexerError(lexer*, char*);
 int check2charOp(lexer*, char);
 
 #endif

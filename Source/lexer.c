@@ -28,7 +28,7 @@ const char keywordLexemes[NUM_KEYWORDS][KEYWORD_MAX_LEN] = {
     "bool"
 };
 
-const char typeLexems[NUM_TYPES][TYPE_MAX_LEN] = {
+const char typeLexemes[NUM_TYPES][TYPE_MAX_LEN] = {
     "void",
     "char",
     "int",
@@ -58,14 +58,14 @@ lexer* createLexer(const char* filename) {
         exit(1);
     }
 
-    char* outfilename = malloc(strlen(filename) + 6);
-    strcpy(outfilename, filename);
-    char* dot = strrchr(outfilename, '.');
+    l->outfilename = malloc(strlen(filename) + 6);
+    strcpy(l->outfilename, filename);
+    char* dot = strrchr(l->outfilename, '.');
     if (dot) *dot = '\0';
-    strcat(outfilename, ".lexer");
-    l->outfile = fopen(outfilename, "w");
+    strcat(l->outfilename, ".lexer");
+    l->outfile = fopen(l->outfilename, "w");
     if (!l->outfile) {
-        fprintf(stderr, "unable to create output file %s\n", outfilename);
+        fprintf(stderr, "Unable to create output file %s\n", l->outfilename);
         exit(1);
     }
 
@@ -110,12 +110,50 @@ void nextToken(lexer* l) {
             }
             return;
         }
+
+        if (checkBitset(letterBitset, c)) {
+            l->current.lexeme[0] = c;
+            int i = 0;
+            char next;
+            while(1) {
+                next = fgetc(l->infile);
+                if (!(checkBitset(letterBitset, next) || checkBitset(digitBitset, next))) break;
+                l->current.lexeme[++i] = next;
+            }
+            ungetc(next, l->infile);
+            l->current.lexeme[++i] = '\0';
+            if (i > IDEN_MAX_LEN) {
+                lexerError(l, "Identifier exceeds maximum length");
+            }
+            for (i = 0; i < NUM_TYPES; i++) {
+                if (strcmp(l->current.lexeme, typeLexemes[i]) == 0) {
+                    l->current.value = TYPE_VAL;
+                    return;
+                }
+            }
+            for (i = 0; i < NUM_KEYWORDS; i++) {
+                if (strcmp(l->current.lexeme, keywordLexemes[i]) == 0) {
+                    l->current.value = 401 + i;
+                    return;
+                }
+            }
+            l->current.value = IDEN_VAL;
+            return;
+        }
     }
 }
 
 void writeToken(lexer* l) {
     if (!l) return;
     fprintf(l->outfile, "File %s Line %d Token %d Text %s\n", l->filename, l->lineno, l->current.value, l->current.lexeme);
+}
+
+void lexerError(lexer* l, char* description) {
+    fprintf(stderr, "Lexer error in file %s line %d at text %s\n%s\n", l->filename, l->lineno, l->current.lexeme, description);
+    fclose(l->infile);
+    fclose(l->outfile);
+    remove(l->outfilename);
+    exit(1);
 }
 
 int check2charOp(lexer* l, char c) {

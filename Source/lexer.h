@@ -5,26 +5,17 @@
 
 #define LEXEME_MAX_LEN 1024
 #define IDEN_MAX_LEN 48
-#define INT_LIT_MAX_LEN 48
-#define REAL_LIT_MAX_LEN 48
+#define NUM_LIT_MAX_LEN 48
 #define STR_LIT_MAX_LEN 1024
 
 #define TYPE_VAL 301
-#define TYPE_LEX "Type"
 #define CHAR_LIT_VAL 302
-#define CHAR_LIT_LEX "Character literal"
 #define INT_LIT_VAL 303
-#define INT_LIT_LEX "Integer literal"
 #define REAL_LIT_VAL 304
-#define REAL_LIT_LEX "Real literal"
 #define STR_LIT_VAL 305
-#define STR_LIT_LEX "String literal"
 #define IDEN_VAL 306
-#define IDEN_LEX "Identifier"
 #define HEX_VAL 307
-#define HEX_LEX "Hexadecimal number"
 #define BOOL_OP_VAL 308
-#define BOOL_OP_LEX "Boolean operation"
 
 #define EQ_EQ_VAL 351
 #define NOT_EQ_VAL 352

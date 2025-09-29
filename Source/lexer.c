@@ -155,13 +155,13 @@ void nextToken(lexer* l) {
         if (checkBitset(letterBitset, c)) {
             l->current.lexeme[0] = c;
             int i = 0;
-            char next;
+            char nxt;
             while(i < IDEN_MAX_LEN) {
-                next = fgetc(l->infile);
-                if (!(checkBitset(letterBitset, next) || checkBitset(digitBitset, next))) break;
-                l->current.lexeme[++i] = next;
+                nxt = fgetc(l->infile);
+                if (!(checkBitset(letterBitset, nxt) || checkBitset(digitBitset, nxt))) break;
+                l->current.lexeme[++i] = nxt;
             }
-            ungetc(next, l->infile);
+            ungetc(nxt, l->infile);
             l->current.lexeme[++i] = '\0';
             if (i > IDEN_MAX_LEN) {
                 lexerError(l, "Identifier exceeds maximum length");
@@ -179,6 +179,86 @@ void nextToken(lexer* l) {
                 }
             }
             l->current.value = IDEN_VAL;
+            return;
+        }
+
+        if (checkBitset(digitBitset, c)) {
+            int i = 0;
+            int dotFound = 0;
+            int eFound = 0;
+            int signFound = 0;
+            int realErr = 0;
+            char nxt;
+            if (c == '0') {
+                nxt = fgetc(l->infile);
+                if (nxt == 'x' || nxt == 'X') {
+                    l->current.lexeme[0] = '0';
+                    l->current.lexeme[1] = nxt;
+                    i = 1;
+                    while (i < NUM_LIT_MAX_LEN) {
+                        nxt = fgetc(l->infile);
+                        l->current.lexeme[++i] = nxt;
+                        if (!checkBitset(hexBitset, nxt)) break;
+                    }
+                    ungetc(nxt, l->infile);
+                    l->current.lexeme[i] = '\0';
+                    if (i == 2) {
+                        lexerError(l, "Hex number is missing value");
+                    } else if (i > NUM_LIT_MAX_LEN) {
+                        lexerError(l, "Number exceeds maximum length");
+                    }
+                    long decimal = strtol(l->current.lexeme, NULL, 16);
+                    sprintf(l->current.lexeme, "%ld", decimal);
+                    return;
+                } else {
+                    ungetc(nxt, l->infile);
+                }
+            }
+            l->current.value = INT_LIT_VAL;
+            l->current.lexeme[0] = c;
+            while(i < NUM_LIT_MAX_LEN) {
+                nxt = fgetc(l->infile);
+                l->current.lexeme[++i] = nxt;
+                if (nxt == '.') {
+                    if (eFound) {
+                        l->current.lexeme[++i] = '\0';
+                        lexerError(l, "Decimal point cannot occur in exponent");
+                    } else if (dotFound) {
+                        l->current.lexeme[++i] = '\0';
+                        lexerError(l, "Number contains two .'s");
+                    }
+                    dotFound = 1;
+                    realErr = 1;
+                    l->current.value = REAL_LIT_VAL;
+                } else if (nxt == 'e' || nxt == 'E') {
+                    if (eFound) {
+                        l->current.lexeme[++i] = '\0';
+                        lexerError(l, "Number contains two exponents");
+                    } else if (realErr == 1) {
+                        l->current.lexeme[++i] = '\0';
+                        lexerError(l, "Number is missing fractional component");
+                    }
+                    eFound = 1;
+                    realErr = 2;
+                    l->current.value = REAL_LIT_VAL;
+                } else if (!signFound && realErr == 2 && (nxt == '+' || nxt == '-')) {
+                    signFound = 1;
+                    realErr = 3;
+                } else if (!checkBitset(digitBitset, nxt)) {
+                    break;
+                } else {
+                    realErr = 0;
+                }
+            }
+            ungetc(nxt, l->infile);
+            l->current.lexeme[i] = '\0';
+            if (i > NUM_LIT_MAX_LEN) {
+                lexerError(l, "Number exceeds maximum length");
+            } else if (realErr == 1) {
+                lexerError(l, "Number is missing fractional component");
+            } else if (realErr == 2 || realErr == 3) {
+                lexerError(l, "Exponent value is empty");
+            }
             return;
         }
     }

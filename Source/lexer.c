@@ -86,21 +86,62 @@ void nextToken(lexer* l) {
 
     char c;
     l->current.lexeme = malloc(LEXEME_MAX_LEN);
+    int comment = 0;
+    int commentLine = 0;
     while(1) {
         c = fgetc(l->infile);
 
         //printf("%c\n", c);
 
         if (c == EOF) {
+            if (comment == 1) {
+                l->current.lexeme[0] = '/';
+                l->current.lexeme[1] = '*';
+                l->current.lexeme[2] = '\0';
+                l->lineno = commentLine;
+                lexerError(l, "Comment has no closing argument");
+            }
             l->finished = 1;
             return;
         }
 
         if (c == '\n') {
             l->lineno++;
+            if (comment == 2) {
+                comment = 0;
+            }
             continue;
         }
+
+        if (comment == 1) {
+            if (c == '*') {
+                char nxt = fgetc(l->infile);
+                if (nxt == '/') {
+                    comment = 0;
+                    continue;
+                } else {
+                    ungetc(nxt, l->infile);
+                }
+            }
+        }
+
+        if (comment) continue;
+
         if (c == ' ' || c == '\t' || c == '\r') continue;
+
+        if (c == '/') {
+            char nxt = fgetc(l->infile);
+            if (nxt == '*') {
+                comment = 1;
+                commentLine = l->lineno;
+                continue;
+            } else if (nxt == '/') {
+                comment = 2;
+                continue;
+            } else {
+                ungetc(nxt, l->infile);
+            }
+        }
 
         if (checkBitset(symbolBitset, c)) {
             if (!check2charOp(l, c)) {
@@ -115,7 +156,7 @@ void nextToken(lexer* l) {
             l->current.lexeme[0] = c;
             int i = 0;
             char next;
-            while(1) {
+            while(i < IDEN_MAX_LEN) {
                 next = fgetc(l->infile);
                 if (!(checkBitset(letterBitset, next) || checkBitset(digitBitset, next))) break;
                 l->current.lexeme[++i] = next;

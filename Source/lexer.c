@@ -39,12 +39,14 @@ bitset symbolBitset;
 bitset letterBitset;
 bitset digitBitset;
 bitset hexBitset;
+bitset escapeBitset;
 
 void initBitsets() {
     symbolBitset = createBitset("!\%&())*+,-./:;<=>?[]{|}~");
     letterBitset = createBitset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_");
     digitBitset = createBitset("1234567890");
     hexBitset = createBitset("1234567890abcdefABCDEF");
+    escapeBitset = createBitset("\\abnrt");
 }
 
 lexer* createLexer(const char* filename) {
@@ -85,7 +87,7 @@ void nextToken(lexer* l) {
     if (!l) return;
 
     char c;
-    l->current.lexeme = malloc(LEXEME_MAX_LEN);
+    l->current.lexeme = malloc(LEXEME_MAX_LEN + 1);
     int comment = 0;
     int commentLine = 0;
     while(1) {
@@ -194,8 +196,9 @@ void nextToken(lexer* l) {
                 if (nxt == 'x' || nxt == 'X') {
                     l->current.lexeme[0] = '0';
                     l->current.lexeme[1] = nxt;
+                    l->current.value = HEX_VAL;
                     i = 1;
-                    while (i < NUM_LIT_MAX_LEN) {
+                    while (i <= NUM_LIT_MAX_LEN) {
                         nxt = fgetc(l->infile);
                         l->current.lexeme[++i] = nxt;
                         if (!checkBitset(hexBitset, nxt)) break;
@@ -216,7 +219,7 @@ void nextToken(lexer* l) {
             }
             l->current.value = INT_LIT_VAL;
             l->current.lexeme[0] = c;
-            while(i < NUM_LIT_MAX_LEN) {
+            while(i <= NUM_LIT_MAX_LEN) {
                 nxt = fgetc(l->infile);
                 l->current.lexeme[++i] = nxt;
                 if (nxt == '.') {
@@ -261,6 +264,76 @@ void nextToken(lexer* l) {
             }
             return;
         }
+
+        if (c == '\'') {
+            int endptr = 2;
+            l->current.lexeme[0] = c;
+            l->current.value = CHAR_LIT_VAL;
+            char nxt = fgetc(l->infile);
+            l->current.lexeme[1] = nxt;
+            if (nxt == EOF || nxt == '\n') {
+                l->current.lexeme[1] = '\0';
+                lexerError(l, "Unclosed character literal");
+            }
+            if (nxt == '\'') {
+                l->current.lexeme[2] = '\0';
+                lexerError(l, "Character literal contains no character");
+            } else if (nxt == '\\') {
+                nxt = fgetc(l->infile);
+                l->current.lexeme[2] = nxt;
+                if (!(nxt == '\'' || checkBitset(escapeBitset, nxt))) {
+                    l->current.lexeme[3] = '\0';
+                    lexerError(l, "Invalid escape character");
+                }
+                endptr = 3;
+            }
+            nxt = fgetc(l->infile);
+            l->current.lexeme[endptr] = nxt;
+            l->current.lexeme[endptr + 1] = '\0';
+            if (nxt != '\'') {
+                lexerError(l, "Character literal is too long");
+            }
+            return;
+        }
+
+        if (c == '"') {
+            l->current.lexeme[0] = c;
+            l->current.value = STR_LIT_VAL;
+            int i = 1;
+            int wasEscape = 0;
+            char nxt;
+            while (i <= STR_LIT_MAX_LEN) {
+                nxt = fgetc(l->infile);
+                l->current.lexeme[i++] = nxt;
+                if (nxt == EOF || nxt == '\n') {
+                    l->current.lexeme[i - 1] = '\0';
+                    lexerError(l, "Unclosed string literal");
+                }
+                if (wasEscape) {
+                    if (!(nxt == '"' || checkBitset(escapeBitset, nxt))) {
+                        l->current.lexeme[i] = '\0';
+                        lexerError(l, "Invalid escape character");
+                    }
+                    wasEscape = 0;
+                    continue;
+                }
+                if (nxt == '\\') {
+                    wasEscape = 1;
+                    continue;
+                }
+                if (nxt == '"') break;
+            }
+            if (i > STR_LIT_MAX_LEN) {
+                l->current.lexeme[STR_LIT_MAX_LEN] = '\0';
+                lexerError(l, "String exceeds maximum length");
+            }
+            l->current.lexeme[i] = '\0';
+            return;
+        }
+
+        l->current.lexeme[0] = c;
+        l->current.lexeme[1] = '\0';
+        lexerError(l, "Unrecognized character");
     }
 }
 

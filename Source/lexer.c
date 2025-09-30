@@ -108,7 +108,6 @@ void nextToken(lexer* l) {
             if (stackPtr > 0) {
                 fclose(l->infile);
                 free(l->filename);
-                free(l->infile);
                 lexerState ls = lexStack[--stackPtr];
                 l->filename = ls.filename;
                 l->infile = ls.infile;

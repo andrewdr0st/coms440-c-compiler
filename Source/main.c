@@ -26,6 +26,7 @@ int main(int argc, char* argv[]) {
                 nextToken(lxr);
             }
             destroyLexer(lxr);
+            destroyBitsets();
         }
     }
     if (fail) {

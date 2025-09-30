@@ -56,6 +56,7 @@ typedef struct {
 } lexerState;
 
 void initBitsets();
+void destroyBitsets();
 lexer* createLexer(char*);
 void destroyLexer(lexer*);
 void nextToken(lexer*);

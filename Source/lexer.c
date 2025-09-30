@@ -52,6 +52,14 @@ void initBitsets() {
     escapeBitset = createBitset("\\abnrt");
 }
 
+void destroyBitsets() {
+    deleteBitset(symbolBitset);
+    deleteBitset(letterBitset);
+    deleteBitset(digitBitset);
+    deleteBitset(hexBitset);
+    deleteBitset(escapeBitset);
+}
+
 lexer* createLexer(char* filename) {
     lexer* l = malloc(sizeof(lexer));
     lexStack = malloc(sizeof(lexerState) * MAX_FILE_RECURSION);

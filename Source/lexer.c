@@ -9,6 +9,9 @@
 #define NUM_TYPES 4
 #define TYPE_MAX_LEN 6
 
+lexerState* lexStack;
+int stackPtr = 0;
+
 const char keywordLexemes[NUM_KEYWORDS][KEYWORD_MAX_LEN] = {
     "const",
     "struct",
@@ -49,8 +52,9 @@ void initBitsets() {
     escapeBitset = createBitset("\\abnrt");
 }
 
-lexer* createLexer(const char* filename) {
+lexer* createLexer(char* filename) {
     lexer* l = malloc(sizeof(lexer));
+    lexStack = malloc(sizeof(lexerState) * MAX_FILE_RECURSION);
     if (!l) return NULL;
 
     l->filename = filename;
@@ -93,8 +97,6 @@ void nextToken(lexer* l) {
     while(1) {
         c = fgetc(l->infile);
 
-        //printf("%c\n", c);
-
         if (c == EOF) {
             if (comment == 1) {
                 l->current.lexeme[0] = '/';
@@ -102,6 +104,16 @@ void nextToken(lexer* l) {
                 l->current.lexeme[2] = '\0';
                 l->lineno = commentLine;
                 lexerError(l, "Comment has no closing argument");
+            }
+            if (stackPtr > 0) {
+                fclose(l->infile);
+                free(l->filename);
+                free(l->infile);
+                lexerState ls = lexStack[--stackPtr];
+                l->filename = ls.filename;
+                l->infile = ls.infile;
+                l->lineno = ls.lineno;
+                continue;
             }
             l->finished = 1;
             return;
@@ -329,6 +341,63 @@ void nextToken(lexer* l) {
             }
             l->current.lexeme[i] = '\0';
             return;
+        }
+
+        if (c == '^') {
+            l->current.value = BOOL_OP_VAL;
+            l->current.lexeme[0] = c;
+            char nxt = fgetc(l->infile);
+            if (nxt == '=') {
+                l->current.lexeme[1] = nxt;
+                l->current.lexeme[2] = '\0';
+            } else {
+                ungetc(nxt, l->infile);
+                l->current.lexeme[1] = '\0';
+            }
+            return;
+        }
+
+        if (c == '#') {
+            int i = 0;
+            char nxt;
+            l->current.lexeme[i++] = c;
+            while (i < LEXEME_MAX_LEN) {
+                nxt = fgetc(l->infile);
+                if (nxt == '"') break;
+                l->current.lexeme[i++] = nxt;
+            }
+            l->current.lexeme[i] = '\0';
+            if (!(strcmp(l->current.lexeme, "#include") || strcmp(l->current.lexeme, "# include") || strcmp(l->current.lexeme, "#include ") || strcmp(l->current.lexeme, "# include "))) {
+                lexerError(l, "Invalid # directive");
+            }
+            int j = 0;
+            while (i < LEXEME_MAX_LEN) {
+                nxt = fgetc(l->infile);
+                if (nxt == '"') break;
+                l->current.lexeme[j++] = nxt;
+                i++;
+            }
+            l->current.lexeme[j] = '\0';
+            lexerState ls;
+            ls.infile = l->infile;
+            ls.filename = l->filename;
+            ls.lineno = l->lineno;
+            lexStack[stackPtr++] = ls;
+            if (stackPtr >= MAX_FILE_RECURSION) {
+                lexerError(l, "Maximum file recursion reached");
+            }
+            l->infile = malloc(sizeof(FILE*));
+            l->infile = fopen(l->current.lexeme, "r");
+            if (!l->infile) {
+                fprintf(stderr, "Unable to open file %s\n", l->current.lexeme);
+                fclose(l->outfile);
+                remove(l->outfilename);
+                exit(1);
+            }
+            l->lineno = 1;
+            l->filename = malloc(strlen(l->current.lexeme));
+            strcpy(l->filename, l->current.lexeme);
+            continue;
         }
 
         l->current.lexeme[0] = c;

@@ -8,6 +8,8 @@
 #define NUM_LIT_MAX_LEN 48
 #define STR_LIT_MAX_LEN 1024
 
+#define MAX_FILE_RECURSION 256
+
 #define TYPE_VAL 301
 #define CHAR_LIT_VAL 302
 #define INT_LIT_VAL 303
@@ -38,7 +40,7 @@ typedef struct {
 } token;
 
 typedef struct {
-    const char* filename;
+    char* filename;
     char* outfilename;
     FILE* infile;
     FILE* outfile;
@@ -47,8 +49,14 @@ typedef struct {
     int finished;
 } lexer;
 
+typedef struct {
+    char* filename;
+    FILE* infile;
+    unsigned lineno;
+} lexerState;
+
 void initBitsets();
-lexer* createLexer(const char*);
+lexer* createLexer(char*);
 void destroyLexer(lexer*);
 void nextToken(lexer*);
 void writeToken(lexer*);

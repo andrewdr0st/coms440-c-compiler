@@ -2,4 +2,6 @@ mycc
 *.o
 *.exe
 *.lexer
+*.parser
 .vscode
+test.c

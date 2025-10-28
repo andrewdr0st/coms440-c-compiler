@@ -1,7 +1,7 @@
 CC = gcc
 CFLAGS = -Wall
 
-SRC = main.c lexer.c bitset.c
+SRC = main.c lexer.c bitset.c abstractSyntaxTree.c
 OBJ = $(SRC:.c=.o)
 
 default: mycc

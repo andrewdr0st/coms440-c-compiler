@@ -1,0 +1,207 @@
+#ifndef ABSTRACT_SYNTAX_TREE_H
+#define ABSTRACT_SYNTAX_TREE_H
+
+typedef enum {
+    LITERAL,
+    VAR,
+    ARRAY_ACCESS,
+    MEMBER_ACCESS,
+    VAR_DEC,
+    VAR_DEC_ASSIGN,
+    VAR_DEC_ARRAY,
+    ASSIGNMENT,
+    UNARY_OP,
+    BINARY_OP,
+    TERNARY_OP,
+    FUNCTION_DEC,
+    FUNCTION_DEF,
+    FUNCTION_CALL,
+    STATEMENT_BLOCK,
+    IF,
+    IF_ELSE,
+    FOR,
+    WHILE,
+    DO_WHILE,
+    CONTROL_FLOW,
+    RETURN,
+    ROOT
+} ASTNodeType;
+
+typedef struct {
+    char* value;
+} ASTLiteralNode;
+
+typedef struct {
+    char* name;
+} ASTVarNode;
+
+typedef struct {
+    ASTNode* array;
+    ASTNode* index;
+} ASTArrayAccessNode;
+
+typedef struct {
+    ASTNode* object;
+    char* member;
+} ASTMemberAccessNode;
+
+typedef struct {
+    char* type;
+    int constant;
+    ASTNode** decList;
+    int count;
+} ASTVarDecNode;
+
+typedef struct {
+    char* name;
+    int length;
+} ASTVarDecArrayNode;
+
+typedef struct {
+    char* name;
+    ASTNode* value;
+} ASTVarDecAssignNode;
+
+typedef struct {
+    ASTNode* target;
+    ASTNode* value;
+} ASTAssignNode;
+
+typedef struct {
+    int op;
+    ASTNode* expr;
+} ASTUnaryOpNode;
+
+typedef struct {
+    int op;
+    ASTNode* left;
+    ASTNode* right;
+} ASTBinaryOpNode;
+
+typedef struct {
+    ASTNode* left;
+    ASTNode* middle;
+    ASTNode* right;
+} ASTTernaryOpNode;
+
+typedef struct {
+    char* name;
+    char* returnType;
+    char** paramTypes;
+    char** paramNames;
+    int paramCount;
+} ASTFunctionDecNode;
+
+typedef struct {
+    ASTNode* functionDec;
+    ASTNode* body;
+} ASTFunctionDefNode;
+
+typedef struct {
+    char* name;
+    ASTNode** args;
+    int argCount;
+} ASTFunctionCallNode;
+
+typedef struct {
+    ASTNode** statements;
+    int count;
+} ASTStatementBlockNode;
+
+typedef struct {
+    ASTNode* condition;
+    ASTNode* body;
+} ASTIfNode;
+
+typedef struct {
+    ASTNode* condition;
+    ASTNode* ifBody;
+    ASTNode* elseBody;
+} ASTIfElseNode;
+
+typedef struct {
+    ASTNode* expr1;
+    ASTNode* expr2;
+    ASTNode* expr3;
+    ASTNode* body;
+} ASTForNode;
+
+typedef struct {
+    ASTNode* condition;
+    ASTNode* body;
+} ASTWhileNode;
+
+typedef struct {
+    ASTNode* condition;
+    ASTNode* body;
+} ASTDoWhileNode;
+
+typedef struct {
+    int type;
+} ASTControlFlowNode;
+
+typedef struct {
+    ASTNode* value;
+} ASTReturnNode;
+
+typedef struct {
+    ASTNode** nodes;
+    int count;
+} ASTRootNode;
+
+typedef struct {
+    ASTNodeType nodeType;
+    union {
+        ASTLiteralNode literal;
+        ASTVarNode var;
+        ASTArrayAccessNode arrayAccess;
+        ASTMemberAccessNode memberAccess;
+        ASTVarDecNode varDec;
+        ASTVarDecArrayNode varDecArray;
+        ASTVarDecAssignNode varDecAssign;
+        ASTAssignNode assignment;
+        ASTUnaryOpNode unaryOp;
+        ASTBinaryOpNode binaryOp;
+        ASTTernaryOpNode ternaryOp;
+        ASTFunctionDecNode functionDec;
+        ASTFunctionDefNode functionDef;
+        ASTFunctionCallNode functionCall;
+        ASTStatementBlockNode statementBlock;
+        ASTIfNode ifStatement;
+        ASTIfElseNode ifElseStatement;
+        ASTForNode forLoop;
+        ASTWhileNode whileLoop;
+        ASTDoWhileNode doWhileLoop;
+        ASTControlFlowNode controlFlow;
+        ASTReturnNode returnStatement;
+        ASTRootNode program;
+    } node;
+} ASTNode;
+
+ASTNode* createLiteralNode(char*);
+ASTNode* createVarNode(char*);
+ASTNode* createArrayAccessNode(ASTNode*, ASTNode*);
+ASTNode* createMemberAccessNode(ASTNode*, char*);
+ASTNode* createVarDecNode(char*, int, ASTNode**, int);
+ASTNode* createVarDecArrayNode(char*, int);
+ASTNode* createVarDecAssignNode(char*, ASTNode*);
+ASTNode* createAssignmentNode(ASTNode*, ASTNode*);
+ASTNode* createUnaryOpNode(int, ASTNode*);
+ASTNode* createBinaryOpNode(int, ASTNode*, ASTNode*);
+ASTNode* createTernaryOpNode(ASTNode*, ASTNode*, ASTNode*);
+ASTNode* createFunctionDecNode(char*, char*, char**, char**, int);
+ASTNode* createFunctionDefNode(ASTNode*, ASTNode*);
+ASTNode* createFunctionCallNode(char*, ASTNode**, int);
+ASTNode* createStatementBlockNode(ASTNode**, int);
+ASTNode* createIfNode(ASTNode*, ASTNode*);
+ASTNode* createIfElseNode(ASTNode*, ASTNode*, ASTNode*);
+ASTNode* createForLoopNode(ASTNode*, ASTNode*, ASTNode*, ASTNode*);
+ASTNode* createWhileLoopNode(ASTNode*, ASTNode*);
+ASTNode* createDoWhileLoopNode(ASTNode*, ASTNode*);
+ASTNode* createControlFlowNode(int);
+ASTNode* createReturnNode(ASTNode*);
+ASTNode* createProgramNode(ASTNode**, int);
+void deleteNode(ASTNode*);
+void printAST(ASTNode*);
+
+#endif

@@ -1,0 +1,347 @@
+#include "abstractSyntaxTree.h"
+#include <stdlib.h>
+
+ASTNode* createNode(ASTNodeType type) {
+    ASTNode* node = malloc(sizeof(ASTNode));
+    node->nodeType = type;
+    return node;
+}
+
+ASTNode* createLiteralNode(char* value) {
+    ASTNode* node = createNode(LITERAL);
+    node->node.literal.value = value;
+    return node;
+}
+
+ASTNode* createVarNode(char* name) {
+    ASTNode* node = createNode(VAR);
+    node->node.var.name = name;
+    return node;
+}
+
+ASTNode* createArrayAccessNode(ASTNode* array, ASTNode* index) {
+    ASTNode* node = createNode(ARRAY_ACCESS);
+    node->node.arrayAccess.array = array;
+    node->node.arrayAccess.index = index;
+    return node;
+}
+
+ASTNode* createMemberAccessNode(ASTNode* object, char* member) {
+    ASTNode* node = createNode(MEMBER_ACCESS);
+    node->node.memberAccess.object = object;
+    node->node.memberAccess.member = member;
+    return node;
+}
+
+ASTNode* createVarDecNode(char* type, int constant, ASTNode** decList, int count) {
+    ASTNode* node = createNode(VAR_DEC);
+    node->node.varDec.type = type;
+    node->node.varDec.constant = constant;
+    node->node.varDec.decList = decList;
+    node->node.varDec.count = count;
+    return node;
+}
+
+ASTNode* createVarDecArrayNode(char* name, int length) {
+    ASTNode* node = createNode(VAR_DEC_ARRAY);
+    node->node.varDecArray.name = name;
+    node->node.varDecArray.length = length;
+    return node;
+}
+
+ASTNode* createVarDecAssignNode(char* name, ASTNode* value) {
+    ASTNode* node = createNode(VAR_DEC_ASSIGN);
+    node->node.varDecAssign.name = name;
+    node->node.varDecAssign.value = value;
+    return node;
+}
+
+ASTNode* createAssignmentNode(ASTNode* target, ASTNode* value) {
+    ASTNode* node = createNode(ASSIGNMENT);
+    node->node.assignment.target = target;
+    node->node.assignment.value = value;
+    return node;
+}
+
+ASTNode* createUnaryOpNode(int op, ASTNode* expr) {
+    ASTNode* node = createNode(UNARY_OP);
+    node->node.unaryOp.op = op;
+    node->node.unaryOp.expr = expr;
+    return node;
+}
+
+ASTNode* createBinaryOpNode(int op, ASTNode* left, ASTNode* right) {
+    ASTNode* node = createNode(BINARY_OP);
+    node->node.binaryOp.op = op;
+    node->node.binaryOp.left = left;
+    node->node.binaryOp.right = right;
+    return node;
+}
+
+ASTNode* createTernaryOpNode(ASTNode* left, ASTNode* middle, ASTNode* right) {
+    ASTNode* node = createNode(TERNARY_OP);
+    node->node.ternaryOp.left = left;
+    node->node.ternaryOp.middle = middle;
+    node->node.ternaryOp.right = right;
+    return node;
+}
+
+ASTNode* createFunctionDecNode(char* name, char* returnType, char** parmTypes, char** paramNames, int paramCount) {
+    ASTNode* node = createNode(FUNCTION_DEC);
+    node->node.functionDec.name = name;
+    node->node.functionDec.returnType = returnType;
+    node->node.functionDec.paramTypes = parmTypes;
+    node->node.functionDec.paramNames = paramNames;
+    node->node.functionDec.paramCount = paramCount;
+    return node;
+}
+
+ASTNode* createFunctionDefNode(ASTNode* functionDec, ASTNode* body) {
+    ASTNode* node = createNode(FUNCTION_DEF);
+    node->node.functionDef.functionDec = functionDec;
+    node->node.functionDef.body = body;
+    return node;
+}
+
+ASTNode* createFunctionCallNode(char* name, ASTNode** args, int argCount) {
+    ASTNode* node = createNode(FUNCTION_CALL);
+    node->node.functionCall.name = name;
+    node->node.functionCall.args = args;
+    node->node.functionCall.argCount = argCount;
+    return node;
+}
+
+ASTNode* createStatementBlockNode(ASTNode** statements, int count) {
+    ASTNode* node = createNode(STATEMENT_BLOCK);
+    node->node.statementBlock.statements = statements;
+    node->node.statementBlock.count = count;
+    return node;
+}
+
+ASTNode* createIfNode(ASTNode* condition, ASTNode* body) {
+    ASTNode* node = createNode(IF);
+    node->node.ifStatement.condition = condition;
+    node->node.ifStatement.body = body;
+    return node;
+}
+
+ASTNode* createIfElseNode(ASTNode* condition, ASTNode* ifBody, ASTNode* elseBody) {
+    ASTNode* node = createNode(IF_ELSE);
+    node->node.ifElseStatement.condition = condition;
+    node->node.ifElseStatement.ifBody = ifBody;
+    node->node.ifElseStatement.elseBody = elseBody;
+    return node;
+}
+
+ASTNode* createForLoopNode(ASTNode* expr1, ASTNode* expr2, ASTNode* expr3, ASTNode* body) {
+    ASTNode* node = createNode(FOR);
+    node->node.forLoop.expr1 = expr1;
+    node->node.forLoop.expr2 = expr2;
+    node->node.forLoop.expr3 = expr3;
+    node->node.forLoop.body = body;
+    return node;
+}
+
+ASTNode* createWhileLoopNode(ASTNode* condition, ASTNode* body) {
+    ASTNode* node = createNode(WHILE);
+    node->node.whileLoop.condition = condition;
+    node->node.whileLoop.body = body;
+    return node;
+}
+
+ASTNode* createDoWhileLoopNode(ASTNode* condition, ASTNode* body) {
+    ASTNode* node = createNode(DO_WHILE);
+    node->node.doWhileLoop.condition = condition;
+    node->node.doWhileLoop.body = body;
+    return node;
+}
+
+ASTNode* createControlFlowNode(int type) {
+    ASTNode* node = createNode(CONTROL_FLOW);
+    node->node.controlFlow.type = type;
+    return node;
+}
+
+ASTNode* createReturnNode(ASTNode* value) {
+    ASTNode* node = createNode(RETURN);
+    node->node.returnStatement.value = value;
+    return node;
+}
+
+ASTNode* createProgramNode(ASTNode** nodes, int count) {
+    ASTNode* node = createNode(ROOT);
+    node->node.program.nodes = nodes;
+    node->node.program.count = count;
+    return node;
+}
+
+void deleteNode(ASTNode* node) {
+    if (!node) {
+        return;
+    }
+    switch (node->nodeType) {
+        case LITERAL:
+            free(node->node.literal.value);
+            break;
+        case VAR:
+            free(node->node.var.name);
+            break;
+        case ARRAY_ACCESS:
+            deleteNode(node->node.arrayAccess.array);
+            deleteNode(node->node.arrayAccess.index);
+            break;
+        case MEMBER_ACCESS:
+            deleteNode(node->node.memberAccess.object);
+            free(node->node.memberAccess.member);
+            break;
+        case VAR_DEC:
+            for (int i = 0; i < node->node.varDec.count; i++) {
+                deleteNode(node->node.varDec.decList[i]);
+            }
+            free(node->node.varDec.decList);
+            free(node->node.varDec.type);
+            break;
+        case VAR_DEC_ARRAY:
+            free(node->node.varDecArray.name);
+            break;
+        case VAR_DEC_ASSIGN:
+            deleteNode(node->node.varDecAssign.value);
+            free(node->node.varDecAssign.name);
+            break;
+        case ASSIGNMENT:
+            deleteNode(node->node.assignment.target);
+            deleteNode(node->node.assignment.value);
+            break;
+        case UNARY_OP:
+            deleteNode(node->node.unaryOp.expr);
+            break;
+        case BINARY_OP:
+            deleteNode(node->node.binaryOp.left);
+            deleteNode(node->node.binaryOp.right);
+            break;
+        case TERNARY_OP:
+            deleteNode(node->node.ternaryOp.left);
+            deleteNode(node->node.ternaryOp.middle);
+            deleteNode(node->node.ternaryOp.right);
+            break;
+        case FUNCTION_DEC:
+            free(node->node.functionDec.name);
+            free(node->node.functionDec.returnType);
+            for (int i = 0; i < node->node.functionDec.paramCount; i++) {
+                free(node->node.functionDec.paramTypes[i]);
+                free(node->node.functionDec.paramNames[i]);
+            }
+            free(node->node.functionDec.paramTypes);
+            free(node->node.functionDec.paramNames);
+            break;
+        case FUNCTION_DEF:
+            deleteNode(node->node.functionDef.functionDec);
+            deleteNode(node->node.functionDef.body);
+            break;
+        case FUNCTION_CALL:
+            free(node->node.functionCall.name);
+            for (int i = 0; i < node->node.functionCall.argCount; i++) {
+                deleteNode(node->node.functionCall.args[i]);
+            }
+            free(node->node.functionCall.args);
+            break;
+        case STATEMENT_BLOCK:
+            for (int i = 0; i < node->node.statementBlock.count; i++) {
+                deleteNode(node->node.statementBlock.statements[i]);
+            }
+            free(node->node.statementBlock.statements);
+            break;
+        case IF:
+            deleteNode(node->node.ifStatement.condition);
+            deleteNode(node->node.ifStatement.body);
+            break;
+        case IF_ELSE:
+            deleteNode(node->node.ifElseStatement.condition);
+            deleteNode(node->node.ifElseStatement.ifBody);
+            deleteNode(node->node.ifElseStatement.elseBody);
+            break;
+        case FOR:
+            deleteNode(node->node.forLoop.expr1);
+            deleteNode(node->node.forLoop.expr2);
+            deleteNode(node->node.forLoop.expr3);
+            deleteNode(node->node.forLoop.body);
+            break;
+        case WHILE:
+            deleteNode(node->node.whileLoop.condition);
+            deleteNode(node->node.whileLoop.body);
+            break;
+        case DO_WHILE:
+            deleteNode(node->node.doWhileLoop.condition);
+            deleteNode(node->node.doWhileLoop.body);
+            break;
+        case CONTROL_FLOW:
+            break;
+        case RETURN:
+            deleteNode(node->node.returnStatement.value);
+            break;
+        case ROOT:
+            for (int i = 0; i < node->node.program.count; i++) {
+                deleteNode(node->node.program.nodes[i]);
+            }
+            free(node->node.program.nodes);
+            break;
+    }
+    free(node);
+}
+
+void printAST(ASTNode* node, int depth) {
+    if (!node) {
+        return;
+    }
+    for (int i = 0; i < depth; i++) {
+        printf("  ");
+    }
+    switch (node->nodeType) {
+        case LITERAL:
+            break;
+        case VAR:
+            break;
+        case ARRAY_ACCESS:
+            break;
+        case MEMBER_ACCESS:
+            break;
+        case VAR_DEC:
+            break;
+        case VAR_DEC_ARRAY:
+            break;
+        case VAR_DEC_ASSIGN:
+            break;
+        case ASSIGNMENT:
+            break;
+        case UNARY_OP:
+            break;
+        case BINARY_OP:
+            break;
+        case TERNARY_OP:
+            break;
+        case FUNCTION_DEC:
+            break;
+        case FUNCTION_DEF:
+            break;
+        case FUNCTION_CALL:
+            break;
+        case STATEMENT_BLOCK:
+            break;
+        case IF:
+            break;
+        case IF_ELSE:
+            break;
+        case FOR:
+            break;
+        case WHILE:
+            break;
+        case DO_WHILE:
+            break;
+        case CONTROL_FLOW:
+            break;
+        case RETURN:
+            break;
+        case ROOT:
+            break;
+    }
+}

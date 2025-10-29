@@ -4,9 +4,9 @@
 
 astStack* createAstStack() {
     astStack* stack = malloc(sizeof(astStack));
-    stack->size = INIT_STACK_SIZE;
+    stack->size = INIT_AST_STACK_SIZE;
     stack->current = -1;
-    stack->nodes = malloc(sizeof(ASTNode*) * INIT_STACK_SIZE);
+    stack->nodes = malloc(sizeof(ASTNode*) * INIT_AST_STACK_SIZE);
     return stack;
 }
 
@@ -18,7 +18,8 @@ void destroyAstStack(astStack* stack) {
 void pushAstStack(astStack* stack, ASTNode* node) {
     stack->current++;
     if (stack->current >= stack->size) {
-        stack->nodes = realloc(stack->nodes, sizeof(ASTNode*) * stack->size * 2);
+        stack->size *= 2;
+        stack->nodes = realloc(stack->nodes, sizeof(ASTNode*) * stack->size);
     }
     stack->nodes[stack->current] = node;
 }

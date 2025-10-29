@@ -1,6 +1,8 @@
 #include "parser.h"
 #include "lexer.h"
 #include "abstractSyntaxTree.h"
+#include "astStack.h"
+#include "operators.h"
 #include <stdio.h>
 
 ASTNode* parseIdentifier(lexer* l) {
@@ -39,6 +41,10 @@ ASTNode* parseIdentifier(lexer* l) {
     }
 
     return node;
+}
+
+ASTNode* parseExpression(lexer* l) {
+    
 }
 
 void parserError(lexer* l, char* description) {

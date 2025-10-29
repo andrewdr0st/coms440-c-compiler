@@ -3,7 +3,7 @@
 
 #include "abstractSyntaxTree.h"
 
-#define INIT_STACK_SIZE 10
+#define INIT_AST_STACK_SIZE 10
 
 typedef struct {
     int size;

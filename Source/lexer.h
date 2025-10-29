@@ -33,6 +33,8 @@
 #define DIV_EQ_VAL 364
 #define ARROW_VAL 365
 #define MOD_EQ_VAL 366
+#define UNARY_MINUS_VAL 367
+#define CAST_VAL 368
 
 typedef struct {
     unsigned value;

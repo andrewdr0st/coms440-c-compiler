@@ -1,5 +1,6 @@
 #include "abstractSyntaxTree.h"
 #include <stdlib.h>
+#include <stdio.h>
 
 ASTNode* createNode(ASTNodeType type) {
     ASTNode* node = malloc(sizeof(ASTNode));
@@ -298,8 +299,10 @@ void printAST(ASTNode* node, int depth) {
     }
     switch (node->nodeType) {
         case LITERAL:
+            printf("Literal: %s\n", node->node.literal.value);
             break;
         case VAR:
+            printf("Var: %s\n", node->node.var.name);
             break;
         case ARRAY_ACCESS:
             break;
@@ -316,6 +319,11 @@ void printAST(ASTNode* node, int depth) {
         case UNARY_OP:
             break;
         case BINARY_OP:
+            printf("Binary Op: %d\n", node->node.binaryOp.op);
+            //printf("Left:\n");
+            printAST(node->node.binaryOp.left, depth + 1);
+            //printf("Right:\n");
+            printAST(node->node.binaryOp.right, depth + 1);
             break;
         case TERNARY_OP:
             break;

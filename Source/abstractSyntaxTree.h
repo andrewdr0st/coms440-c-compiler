@@ -1,6 +1,8 @@
 #ifndef ABSTRACT_SYNTAX_TREE_H
 #define ABSTRACT_SYNTAX_TREE_H
 
+typedef struct ASTNode ASTNode;
+
 typedef enum {
     LITERAL,
     VAR,
@@ -149,7 +151,7 @@ typedef struct {
     int count;
 } ASTRootNode;
 
-typedef struct {
+struct ASTNode {
     ASTNodeType nodeType;
     union {
         ASTLiteralNode literal;
@@ -176,7 +178,7 @@ typedef struct {
         ASTReturnNode returnStatement;
         ASTRootNode program;
     } node;
-} ASTNode;
+};
 
 ASTNode* createLiteralNode(char*);
 ASTNode* createVarNode(char*);
@@ -202,6 +204,6 @@ ASTNode* createControlFlowNode(int);
 ASTNode* createReturnNode(ASTNode*);
 ASTNode* createProgramNode(ASTNode**, int);
 void deleteNode(ASTNode*);
-void printAST(ASTNode*);
+void printAST(ASTNode*, int);
 
 #endif

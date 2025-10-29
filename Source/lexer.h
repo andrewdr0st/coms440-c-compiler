@@ -63,5 +63,6 @@ void nextToken(lexer*);
 void writeToken(lexer*);
 void lexerError(lexer*, char*);
 int check2charOp(lexer*, char);
+char* copyLexeme(lexer*);
 
 #endif

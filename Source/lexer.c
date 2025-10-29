@@ -85,6 +85,7 @@ lexer* createLexer(char* filename) {
 
     l->lineno = 1;
     l->finished = 0;
+    l->current.lexeme = malloc(LEXEME_MAX_LEN + 1);
     return l;
 }
 
@@ -99,7 +100,6 @@ void nextToken(lexer* l) {
     if (!l) return;
 
     char c;
-    l->current.lexeme = malloc(LEXEME_MAX_LEN + 1);
     int comment = 0;
     int commentLine = 0;
     while(1) {
@@ -471,4 +471,10 @@ int check2charOp(lexer* l, char c) {
         ungetc(c2, l->infile);
     }
     return val;
+}
+
+char* copyLexeme(lexer* l) {
+    char* s = malloc(strlen(l->current.lexeme) + 1);
+    s = strcpy(s, l->current.lexeme);
+    return s;
 }

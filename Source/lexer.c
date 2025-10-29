@@ -475,6 +475,6 @@ int check2charOp(lexer* l, char c) {
 
 char* copyLexeme(lexer* l) {
     char* s = malloc(strlen(l->current.lexeme) + 1);
-    s = strcpy(s, l->current.lexeme);
+    strcpy(s, l->current.lexeme);
     return s;
 }

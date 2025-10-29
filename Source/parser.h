@@ -7,6 +7,6 @@
 ASTNode* parseIdentifier(lexer*);
 ASTNode* parseExpression(lexer*);
 void writeParser(lexer*);
-void parserError(lexer*);
+void parserError(lexer*, char*);
 
 #endif

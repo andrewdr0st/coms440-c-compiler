@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "lexer.h"
-#include "abstractSyntaxTree.h"
+#include "parser.h"
 
 #define VERSION_RELEASE "Version 0.2, released 29 September, 2025"
 
@@ -33,7 +33,11 @@ int main(int argc, char* argv[]) {
                 fprintf(stderr, "An input file must be provided\n");
                 return 1;
             }
-            
+            initBitsets();
+            lxr = createLexer(argv[2]);
+            parse(lxr);
+            destroyLexer(lxr);
+            destroyBitsets();
         }
     }
     if (fail) {

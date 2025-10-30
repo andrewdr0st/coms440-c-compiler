@@ -8,6 +8,7 @@ typedef struct {
     int op;
     int priority;
     int rightAssociative;
+    int operands;
 } operatorEntry;
 
 typedef struct {
@@ -16,9 +17,8 @@ typedef struct {
     operatorEntry* entries;
 } opStack;
 
-operatorEntry operatorTable[OPERATOR_COUNT];
-
 int searchOpTable(int);
+operatorEntry getOp(int);
 opStack* createOpStack();
 void deleteOpStack(opStack*);
 void pushOpStack(opStack*, operatorEntry);

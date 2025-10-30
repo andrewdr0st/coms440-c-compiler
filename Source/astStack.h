@@ -16,5 +16,6 @@ void destroyAstStack(astStack*);
 void pushAstStack(astStack*, ASTNode*);
 ASTNode* popAstStack(astStack*);
 ASTNode* peekAstStack(astStack*);
+ASTNode** converAstStackToArray(astStack*);
 
 #endif

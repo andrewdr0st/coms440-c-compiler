@@ -305,8 +305,13 @@ void printAST(ASTNode* node, int depth) {
             printf("Var: %s\n", node->node.var.name);
             break;
         case ARRAY_ACCESS:
+            printf("Array Access\n");
+            printAST(node->node.arrayAccess.array, depth + 1);
+            printAST(node->node.arrayAccess.index, depth + 1);
             break;
         case MEMBER_ACCESS:
+            printf("Member Access: %s\n", node->node.memberAccess.member);
+            printAST(node->node.memberAccess.object, depth + 1);
             break;
         case VAR_DEC:
             break;
@@ -315,23 +320,34 @@ void printAST(ASTNode* node, int depth) {
         case VAR_DEC_ASSIGN:
             break;
         case ASSIGNMENT:
+            printf("Assignment\n");
+            printAST(node->node.assignment.target, depth + 1);
+            printAST(node->node.assignment.value, depth + 1);
             break;
         case UNARY_OP:
+            printf("Unary Op: %d\n", node->node.unaryOp.op);
+            printAST(node->node.unaryOp.expr, depth + 1);
             break;
         case BINARY_OP:
             printf("Binary Op: %d\n", node->node.binaryOp.op);
-            //printf("Left:\n");
             printAST(node->node.binaryOp.left, depth + 1);
-            //printf("Right:\n");
             printAST(node->node.binaryOp.right, depth + 1);
             break;
         case TERNARY_OP:
+            printf("Ternary Op\n");
+            printAST(node->node.ternaryOp.left, depth + 1);
+            printAST(node->node.ternaryOp.middle, depth + 1);
+            printAST(node->node.ternaryOp.right, depth + 1);
             break;
         case FUNCTION_DEC:
             break;
         case FUNCTION_DEF:
             break;
         case FUNCTION_CALL:
+            printf("Function Call: %s()\n", node->node.functionCall.name);
+            for (int i = 0; i < node->node.functionCall.argCount; i++) {
+                printAST(node->node.functionCall.args[i], depth + 1);
+            }
             break;
         case STATEMENT_BLOCK:
             break;

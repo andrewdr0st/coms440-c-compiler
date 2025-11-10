@@ -38,7 +38,12 @@ ASTNode* peekAstStack(astStack* stack) {
     return stack->nodes[stack->current];
 }
 
-ASTNode** converAstStackToArray(astStack* stack) {
+ASTNode** convertAstStackToArray(astStack* stack) {
+    if (stack->current < 0) {
+        free(stack->nodes);
+        free(stack);
+        return NULL;
+    }
     ASTNode** arr = realloc(stack->nodes, sizeof(ASTNode*) * (stack->current + 1));
     free(stack);
     return arr;

@@ -5,12 +5,109 @@
 #include "operators.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 ASTNode* parse(lexer* l) {
     nextToken(l);
-    ASTNode* ast = parseExpression(l);
+    ASTNode* ast = parseStatement(l);
     printAST(ast, 0);
     return ast;
+}
+
+ASTNode* parseStatement(lexer* l) {
+    ASTNode* node;
+    ASTNode* exprNode = NULL;
+    ASTNode* sBlockNode = NULL;
+
+    if (l->current.value == ';') {
+        nextToken(l);
+        node = NULL;
+    } else if (l->current.value == CONTINUE_VAL || l->current.value == BREAK_VAL) {
+        node = createControlFlowNode(l->current.value);
+        nextToken(l);
+        checkAndConsumeChar(l, ';');
+    } else if (l->current.value == RETURN_VAL) {
+        nextToken(l);
+        if (l->current.value != ';') {
+            exprNode = parseExpression(l);
+        } 
+        node = createReturnNode(exprNode);
+        checkAndConsumeChar(l, ';');
+    } else if (l->current.value == IF_VAL) {
+        nextToken(l);
+        checkAndConsumeChar(l, '(');
+        exprNode = parseExpression(l);
+        checkAndConsumeChar(l, ')');
+        sBlockNode = parseStatementBlock(l);
+        if (l->current.value == ELSE_VAL) {
+            nextToken(l);
+            ASTNode* elseBody = parseStatementBlock(l);
+            node = createIfElseNode(exprNode, sBlockNode, elseBody);
+        } else {
+            node = createIfNode(exprNode, sBlockNode);
+        }
+    } else if (l->current.value == FOR_VAL) {
+        ASTNode* exprNode2 = NULL;
+        ASTNode* exprNode3 = NULL;
+        nextToken(l);
+        checkAndConsumeChar(l, '(');
+        if (l->current.value != ';') {
+            exprNode = parseExpression(l);
+        }
+        checkAndConsumeChar(l, ';');
+        if (l->current.value != ';') {
+            exprNode2 = parseExpression(l);
+        }
+        checkAndConsumeChar(l, ';');
+        if (l->current.value != ')') {
+            exprNode3 = parseExpression(l);
+        }
+        checkAndConsumeChar(l, ')');
+        sBlockNode = parseStatementBlock(l);
+        node = createForLoopNode(exprNode, exprNode2, exprNode3, sBlockNode);
+    } else if (l->current.value == WHILE_VAL) {
+        nextToken(l);
+        checkAndConsumeChar(l, '(');
+        exprNode = parseExpression(l);
+        checkAndConsumeChar(l, ')');
+        sBlockNode = parseStatementBlock(l);
+        node = createWhileLoopNode(exprNode, sBlockNode);
+    } else if (l->current.value == DO_VAL) {
+        nextToken(l);
+        sBlockNode = parseStatementBlock(l);
+        if (l->current.value != WHILE_VAL) {
+            parserError(l, "Expected keyword while");
+        }
+        nextToken(l);
+        checkAndConsumeChar(l, '(');
+        exprNode = parseExpression(l);
+        checkAndConsumeChar(l, ')');
+        node = createDoWhileLoopNode(exprNode, sBlockNode);
+    } else {
+        node = parseExpression(l);
+    }
+
+    return node;
+}
+
+ASTNode* parseStatementBlock(lexer* l) {
+    ASTNode** statements = NULL;
+    int count = 0;
+    astStack* stack = createAstStack();
+    if (l->current.value == '{') {
+        nextToken(l);
+        while (l->current.value != '}') {
+            pushAstStack(stack, parseStatement(l));
+            count++;
+        }
+        nextToken(l);
+    } else {
+        pushAstStack(stack, parseStatement(l));
+        count++;
+    }
+
+    statements = convertAstStackToArray(stack);
+    return createStatementBlockNode(statements, count);
 }
 
 ASTNode* parseIdentifier(lexer* l) {
@@ -47,7 +144,7 @@ ASTNode* parseIdentifier(lexer* l) {
         nextToken(l);
         if (aStack->current > -1) {
             argCount = aStack->current + 1;
-            args = converAstStackToArray(aStack);
+            args = convertAstStackToArray(aStack);
         }
         node = createFunctionCallNode(ident, args, argCount);
         return node;
@@ -206,10 +303,65 @@ void processOpStack(lexer* l, opStack* oStack, astStack* aStack) {
     }
 }
 
+int checkType(lexer* l) {
+    int val = l->current.value;
+    return (val == CONST_VAL || val == STRUCT_VAL || val == TYPE_VAL); 
+}
+
+char* parseType(lexer*l) {
+    char** typeComponents = malloc(sizeof(char*) * 3);
+    int i = 0;
+    int foundType = 0;
+    int foundConst = 0;
+    int foundStruct = 0;
+    while (i < 3) {
+        if (l->current.value == TYPE_VAL && !foundType) {
+            foundType = 1;
+        } else if (l->current.value == CONST_VAL && !foundConst) {
+            foundConst = 1;
+        } else if (l->current.value == STRUCT_VAL && !foundStruct) {
+            foundStruct = 1;
+        } else if (l->current.value == IDEN_VAL && foundStruct) {
+            foundType = 1;
+        } else {
+            break;
+        }
+        typeComponents[i++] = copyLexeme(l);
+        nextToken(l);
+    }
+    /* figure out how to get type name
+    int strSize = 0;
+    for (int j = 0; j < i; j++) {
+        strSize += strlen(typeComponents[j]) + 1;
+    }
+    char* typeStr = malloc(strSize);
+    int k = 0;
+    if (i > 0) {
+        strcpy()
+    }
+    typeStr[k] = '\0';
+    return typeStr;
+    */
+   char* tmpType = malloc(2);
+   tmpType[0] = 't';
+   tmpType[1] = '\0';
+   return tmpType;
+}
+
 void parserError(lexer* l, char* description) {
     fprintf(stderr, "Parser error in file %s line %d at text %s\n%s\n", l->filename, l->lineno, l->current.lexeme, description);
     fclose(l->infile);
     fclose(l->outfile);
     remove(l->outfilename);
     exit(1);
+}
+
+void checkAndConsumeChar(lexer* l, char c) {
+    if (l->current.value != c) {
+        char* s = malloc(11);
+        strcpy(s, "Expected _");
+        s[9] = c;
+        parserError(l, s);
+    }
+    nextToken(l);
 }

@@ -50,6 +50,15 @@ ASTNode* createVarDecArrayNode(char* name, int length) {
     return node;
 }
 
+ASTNode* createStructDecNode(char* name, char** typeList, ASTNode** varList, int count) {
+    ASTNode* node = createNode(STRUCT_DEC);
+    node->node.structDec.name = name;
+    node->node.structDec.typeList = typeList;
+    node->node.structDec.varList = varList;
+    node->node.structDec.count = count;
+    return node;
+}
+
 ASTNode* createVarDecAssignNode(char* name, ASTNode* value) {
     ASTNode* node = createNode(VAR_DEC_ASSIGN);
     node->node.varDecAssign.name = name;
@@ -205,6 +214,15 @@ void deleteNode(ASTNode* node) {
         case VAR_DEC_ARRAY:
             free(node->node.varDecArray.name);
             break;
+        case STRUCT_DEC:
+            for (int i = 0; i < node->node.structDec.count; i++) {
+                deleteNode(node->node.structDec.varList[i]);
+                free(node->node.structDec.typeList[i]);
+            }
+            free(node->node.structDec.name);
+            free(node->node.structDec.typeList);
+            free(node->node.structDec.varList);
+            break;
         case VAR_DEC_ASSIGN:
             deleteNode(node->node.varDecAssign.value);
             free(node->node.varDecAssign.name);
@@ -350,22 +368,49 @@ void printAST(ASTNode* node, int depth) {
             }
             break;
         case STATEMENT_BLOCK:
+            printf("Statement Block\n");
+            for (int i = 0; i < node->node.statementBlock.count; i++) {
+                printAST(node->node.statementBlock.statements[i], depth + 1);
+            }
             break;
         case IF:
+            printf("If\n");
+            printAST(node->node.ifStatement.condition, depth + 1);
+            printAST(node->node.ifStatement.body, depth + 1);
             break;
         case IF_ELSE:
+            printf("If Else\n");
+            printAST(node->node.ifElseStatement.condition, depth + 1);
+            printAST(node->node.ifElseStatement.ifBody, depth + 1);
+            printAST(node->node.ifElseStatement.elseBody, depth + 1);
             break;
         case FOR:
+            printf("For\n");
+            printAST(node->node.forLoop.expr1, depth + 1);
+            printAST(node->node.forLoop.expr2, depth + 1);
+            printAST(node->node.forLoop.expr3, depth + 1);
+            printAST(node->node.forLoop.body, depth + 1);
             break;
         case WHILE:
+            printf("While\n");
+            printAST(node->node.whileLoop.condition, depth + 1);
+            printAST(node->node.whileLoop.body, depth + 1);
             break;
         case DO_WHILE:
+            printf("Do While\n");
+            printAST(node->node.doWhileLoop.body, depth + 1);
+            printAST(node->node.doWhileLoop.condition, depth + 1);
             break;
         case CONTROL_FLOW:
+            printf("Control Flow: %d\n", node->node.controlFlow.type);
             break;
         case RETURN:
+            printf("Return\n");
+            printAST(node->node.returnStatement.value, depth + 1);
             break;
         case ROOT:
+            break;
+        default:
             break;
     }
 }

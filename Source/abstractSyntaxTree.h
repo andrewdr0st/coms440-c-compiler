@@ -11,6 +11,7 @@ typedef enum {
     VAR_DEC,
     VAR_DEC_ASSIGN,
     VAR_DEC_ARRAY,
+    STRUCT_DEC,
     ASSIGNMENT,
     UNARY_OP,
     BINARY_OP,
@@ -58,6 +59,13 @@ typedef struct {
     char* name;
     int length;
 } ASTVarDecArrayNode;
+
+typedef struct {
+    char* name;
+    char** typeList;
+    ASTNode** varList;
+    int count;
+} ASTStructDecNode;
 
 typedef struct {
     char* name;
@@ -160,6 +168,7 @@ struct ASTNode {
         ASTMemberAccessNode memberAccess;
         ASTVarDecNode varDec;
         ASTVarDecArrayNode varDecArray;
+        ASTStructDecNode structDec;
         ASTVarDecAssignNode varDecAssign;
         ASTAssignNode assignment;
         ASTUnaryOpNode unaryOp;
@@ -186,6 +195,7 @@ ASTNode* createArrayAccessNode(ASTNode*, ASTNode*);
 ASTNode* createMemberAccessNode(ASTNode*, char*);
 ASTNode* createVarDecNode(char*, int, ASTNode**, int);
 ASTNode* createVarDecArrayNode(char*, int);
+ASTNode* createStructDecNode(char*, char**, ASTNode**, int);
 ASTNode* createVarDecAssignNode(char*, ASTNode*);
 ASTNode* createAssignmentNode(ASTNode*, ASTNode*);
 ASTNode* createUnaryOpNode(int, ASTNode*);

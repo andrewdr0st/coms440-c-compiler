@@ -36,6 +36,23 @@
 #define UNARY_MINUS_VAL 367
 #define CAST_VAL 368
 
+#define CONST_VAL 401
+#define STRUCT_VAL 402
+#define FOR_VAL 403
+#define WHILE_VAL 404
+#define DO_VAL 405
+#define IF_VAL 406
+#define ELSE_VAL 407
+#define BREAK_VAL 408
+#define CONTINUE_VAL 409
+#define RETURN_VAL 410
+#define SWITCH_VAL 411
+#define CASE_VAL 412
+#define DEFAULT_VAL 413
+#define TRUE_VAL 414
+#define FALSE_VAL 415
+#define BOOL_VAL 416
+
 typedef struct {
     unsigned value;
     char* lexeme;

@@ -43,7 +43,7 @@ ASTNode* createVarDecNode(char* type, int constant, ASTNode** decList, int count
     return node;
 }
 
-ASTNode* createVarDecArrayNode(char* name, int length) {
+ASTNode* createVarDecArrayNode(char* name, ASTNode* length) {
     ASTNode* node = createNode(VAR_DEC_ARRAY);
     node->node.varDecArray.name = name;
     node->node.varDecArray.length = length;
@@ -96,12 +96,11 @@ ASTNode* createTernaryOpNode(ASTNode* left, ASTNode* middle, ASTNode* right) {
     return node;
 }
 
-ASTNode* createFunctionDecNode(char* name, char* returnType, char** parmTypes, char** paramNames, int paramCount) {
+ASTNode* createFunctionDecNode(char* name, char* returnType, ASTNode** params, int paramCount) {
     ASTNode* node = createNode(FUNCTION_DEC);
     node->node.functionDec.name = name;
     node->node.functionDec.returnType = returnType;
-    node->node.functionDec.paramTypes = parmTypes;
-    node->node.functionDec.paramNames = paramNames;
+    node->node.functionDec.params = params;
     node->node.functionDec.paramCount = paramCount;
     return node;
 }
@@ -213,6 +212,7 @@ void deleteNode(ASTNode* node) {
             break;
         case VAR_DEC_ARRAY:
             free(node->node.varDecArray.name);
+            deleteNode(node->node.varDecArray.length);
             break;
         case STRUCT_DEC:
             for (int i = 0; i < node->node.structDec.count; i++) {
@@ -247,11 +247,9 @@ void deleteNode(ASTNode* node) {
             free(node->node.functionDec.name);
             free(node->node.functionDec.returnType);
             for (int i = 0; i < node->node.functionDec.paramCount; i++) {
-                free(node->node.functionDec.paramTypes[i]);
-                free(node->node.functionDec.paramNames[i]);
+                deleteNode(node->node.functionDec.params[i]);
             }
-            free(node->node.functionDec.paramTypes);
-            free(node->node.functionDec.paramNames);
+            free(node->node.functionDec.params);
             break;
         case FUNCTION_DEF:
             deleteNode(node->node.functionDef.functionDec);
@@ -332,10 +330,18 @@ void printAST(ASTNode* node, int depth) {
             printAST(node->node.memberAccess.object, depth + 1);
             break;
         case VAR_DEC:
+            printf("Var Dec: %s\n", node->node.varDec.type);
+            for (int i = 0; i < node->node.varDec.count; i++) {
+                printAST(node->node.varDec.decList[i], depth + 1);
+            }
             break;
         case VAR_DEC_ARRAY:
+            printf("Array: %s\n", node->node.varDecArray.name);
+            printAST(node->node.varDecArray.length, depth + 1);
             break;
         case VAR_DEC_ASSIGN:
+            printf("Var Dec Assign: %s\n", node->node.varDecAssign.name);
+            printAST(node->node.varDecAssign.value, depth + 1);
             break;
         case ASSIGNMENT:
             printf("Assignment\n");
@@ -358,8 +364,15 @@ void printAST(ASTNode* node, int depth) {
             printAST(node->node.ternaryOp.right, depth + 1);
             break;
         case FUNCTION_DEC:
+            printf("Function Dec: %s\n", node->node.functionDec.name);
+            for (int i = 0; i < node->node.functionDec.paramCount; i++) {
+                printAST(node->node.functionDec.params[i], depth + 1);
+            }
             break;
         case FUNCTION_DEF:
+            printf("Function Def:\n");
+            printAST(node->node.functionDef.functionDec, depth + 1);
+            printAST(node->node.functionDef.body, depth + 1);
             break;
         case FUNCTION_CALL:
             printf("Function Call: %s()\n", node->node.functionCall.name);
@@ -409,6 +422,9 @@ void printAST(ASTNode* node, int depth) {
             printAST(node->node.returnStatement.value, depth + 1);
             break;
         case ROOT:
+            for (int i = 0; i < node->node.program.count; i++) {
+                printAST(node->node.program.nodes[i], depth);
+            }
             break;
         default:
             break;

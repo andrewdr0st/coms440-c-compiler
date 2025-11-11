@@ -57,7 +57,7 @@ typedef struct {
 
 typedef struct {
     char* name;
-    int length;
+    ASTNode* length;
 } ASTVarDecArrayNode;
 
 typedef struct {
@@ -97,8 +97,7 @@ typedef struct {
 typedef struct {
     char* name;
     char* returnType;
-    char** paramTypes;
-    char** paramNames;
+    ASTNode** params;
     int paramCount;
 } ASTFunctionDecNode;
 
@@ -194,14 +193,14 @@ ASTNode* createVarNode(char*);
 ASTNode* createArrayAccessNode(ASTNode*, ASTNode*);
 ASTNode* createMemberAccessNode(ASTNode*, char*);
 ASTNode* createVarDecNode(char*, int, ASTNode**, int);
-ASTNode* createVarDecArrayNode(char*, int);
+ASTNode* createVarDecArrayNode(char*, ASTNode*);
 ASTNode* createStructDecNode(char*, char**, ASTNode**, int);
 ASTNode* createVarDecAssignNode(char*, ASTNode*);
 ASTNode* createAssignmentNode(ASTNode*, ASTNode*);
 ASTNode* createUnaryOpNode(int, ASTNode*);
 ASTNode* createBinaryOpNode(int, ASTNode*, ASTNode*);
 ASTNode* createTernaryOpNode(ASTNode*, ASTNode*, ASTNode*);
-ASTNode* createFunctionDecNode(char*, char*, char**, char**, int);
+ASTNode* createFunctionDecNode(char*, char*, ASTNode**, int);
 ASTNode* createFunctionDefNode(ASTNode*, ASTNode*);
 ASTNode* createFunctionCallNode(char*, ASTNode**, int);
 ASTNode* createStatementBlockNode(ASTNode**, int);

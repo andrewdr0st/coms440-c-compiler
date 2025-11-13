@@ -3,7 +3,7 @@
 #include "lexer.h"
 #include "parser.h"
 
-#define VERSION_RELEASE "Version 0.2, released 29 September, 2025"
+#define VERSION_RELEASE "Version 0.3, released 12 November, 2025"
 
 lexer* lxr;
 

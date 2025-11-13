@@ -20,7 +20,7 @@ int main(int argc, char* argv[]) {
                 return 1;
             }
             initBitsets();
-            lxr = createLexer(argv[2]);
+            lxr = createLexer(argv[2], 0);
             nextToken(lxr);
             while (!lxr->finished) {
                 writeToken(lxr);
@@ -34,7 +34,7 @@ int main(int argc, char* argv[]) {
                 return 1;
             }
             initBitsets();
-            lxr = createLexer(argv[2]);
+            lxr = createLexer(argv[2], 1);
             parse(lxr);
             destroyLexer(lxr);
             destroyBitsets();

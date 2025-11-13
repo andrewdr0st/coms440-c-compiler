@@ -12,41 +12,38 @@ ASTNode* parse(lexer* l) {
     int count = 0;
     nextToken(l);
     while (!l->finished) {
-        pushAstStack(stack, parseVarDec(l));
+        pushAstStack(stack, parseFunction(l));
         count++;
     }
     ASTNode* ast = createProgramNode(convertAstStackToArray(stack), count);
-    printAST(ast, 0);
+    //printAST(ast, 0);
     return ast;
 }
 
-ASTNode* parseVarDec(lexer* l) {
+ASTNode* parseFunction(lexer* l) {
     ASTNode* node = NULL;
     astStack* stack;
 
-    if (!checkType(l)) {
-        parserError(l, "Expected type name");
-    }
     char* typename = parseType(l);
     if (l->current.value != IDEN_VAL) {
         parserError(l, "Expected an identifier");
     }
     char* ident = copyLexeme(l);
     nextToken(l);
+
     if (l->current.value == '(') {
+        writeParser(l, "function", ident);
         stack = createAstStack();
         int count = 0;
         nextToken(l);
         while (l->current.value != ')') {
-            if (!checkType(l)) {
-                parserError(l, "Expected type name");
-            }
             char* t = parseType(l);
             free(t);
             if (l->current.value != IDEN_VAL) {
                 parserError(l, "Expected an identifier");
             }
             char* i = copyLexeme(l);
+            writeParser(l, "parameter", i);
             nextToken(l);
             if (l->current.value == '[') {
                 nextToken(l);
@@ -67,16 +64,84 @@ ASTNode* parseVarDec(lexer* l) {
         nextToken(l);
         node = createFunctionDecNode(ident, typename, convertAstStackToArray(stack), count);
         if (l->current.value == '{') {
-            ASTNode* body = parseStatementBlock(l);
+            nextToken(l);
+            int count = 0;
+            stack = createAstStack();
+            while (l->current.value != '}') {
+                if (checkType(l)) {
+                    char* t = parseType(l);
+                    free(t);
+                    if (l->current.value != IDEN_VAL) {
+                        parserError(l, "Expected an identifier");
+                    }
+                    char* i = copyLexeme(l);
+                    nextToken(l);
+                    pushAstStack(stack, parseVarDec(l, i, 1));
+                } else {
+                    pushAstStack(stack, parseStatement(l));
+                }
+                count++;
+            }
+            checkAndConsumeChar(l, '}');
+            ASTNode* body = createStatementBlockNode(convertAstStackToArray(stack), count);
             node = createFunctionDefNode(node, body);
         } else {
             checkAndConsumeChar(l, ';');
         }
-    } else if (l->current.value == '{') {
-        nextToken(l);
-        while(l->current.value != '}') {
+    } else {
+        node = parseVarDec(l, ident, 0);
+    }
 
+    return node;
+}
+
+ASTNode* parseVarDec(lexer* l, char* ident, int scope) {
+    ASTNode* node;
+    astStack* stack = createAstStack();
+    if (l->current.value == '{') {
+        writeParser(l, scope ? "local struct" : "global struct", ident);
+        nextToken(l);
+        int count = 0;
+        while(l->current.value != '}') {
+            char* t = parseType(l);
+            if (t[0] == 's') {
+                if (l->current.value != IDEN_VAL) {
+                    parserError(l, "Expected an identifier");
+                }
+                nextToken(l);
+            }
+            free(t);
+            if (l->current.value != IDEN_VAL) {
+                parserError(l, "Expected an identifier");
+            }
+            while (l->current.value != ';') {
+                if (l->current.value != IDEN_VAL) {
+                    parserError(l, "Expected an identifier");
+                }
+                char* i = copyLexeme(l);
+                nextToken(l);
+                writeParser(l, "member", i);
+                if (l->current.value == '[') {
+                    nextToken(l);
+                    if (l->current.value != INT_LIT_VAL) {
+                        parserError(l, "Expected an integer literal");
+                    }
+                    ASTNode* arrLen = createLiteralNode(copyLexeme(l));
+                    nextToken(l);
+                    checkAndConsumeChar(l, ']');
+                    pushAstStack(stack, createVarDecArrayNode(ident, arrLen));
+                } else {
+                    pushAstStack(stack, createVarNode(i));
+                }
+                count++;
+                if (l->current.value == ';') {
+                    break;
+                }
+                checkAndConsumeChar(l, ',');
+            }
+            checkAndConsumeChar(l, ';');
         }
+        node = createStructDecNode(ident, NULL, convertAstStackToArray(stack), count);
         nextToken(l);
         checkAndConsumeChar(l, ';');
     } else {
@@ -99,6 +164,7 @@ ASTNode* parseVarDec(lexer* l) {
             } else {
                 pushAstStack(stack, createVarNode(ident));
             }
+            writeParser(l, scope ? "local variable" : "global variable", ident);
             count++;
             if (l->current.value == ';') {
                 nextToken(l);
@@ -111,7 +177,7 @@ ASTNode* parseVarDec(lexer* l) {
             ident = copyLexeme(l);
             nextToken(l);
         }
-        node = createVarDecNode(typename, 0, convertAstStackToArray(stack), count);
+        node = createVarDecNode(NULL, 0, convertAstStackToArray(stack), count);
     }
 
     return node;
@@ -188,6 +254,7 @@ ASTNode* parseStatement(lexer* l) {
         node = createDoWhileLoopNode(exprNode, sBlockNode);
     } else {
         node = parseExpression(l);
+        checkAndConsumeChar(l, ';');
     }
 
     return node;
@@ -202,6 +269,9 @@ ASTNode* parseStatementBlock(lexer* l) {
         while (l->current.value != '}') {
             pushAstStack(stack, parseStatement(l));
             count++;
+            if (l->finished) {
+                parserError(l, "Expected }");
+            }
         }
         nextToken(l);
     } else {
@@ -415,33 +485,29 @@ int checkType(lexer* l) {
 }
 
 char* parseType(lexer*l) {
+    if (!checkType(l)) {
+        parserError(l, "Expected type name");
+    }
     char** typeComponents = malloc(sizeof(char*) * 3);
     int i = 0;
     int foundType = 0;
     int foundConst = 0;
     int foundStruct = 0;
-    while (i < 3) {
+    while (i < 2) {
         if (l->current.value == TYPE_VAL && !foundType) {
             foundType = 1;
         } else if (l->current.value == CONST_VAL && !foundConst) {
             foundConst = 1;
         } else if (l->current.value == STRUCT_VAL && !foundStruct) {
             foundStruct = 1;
-        } else if (l->current.value == IDEN_VAL && foundStruct) {
-            foundType = 1;
         } else {
             break;
         }
         typeComponents[i++] = copyLexeme(l);
         nextToken(l);
     }
-    if (!foundType) {
-        if (foundConst) {
-            parserError(l, "Expected type name");
-        }
-        if (foundStruct) {
-            parserError(l, "Expected identifier");
-        }
+    if (!foundType && !foundStruct && foundConst) {
+        parserError(l, "Expected type name");
     }
     /* figure out how to get type name
     int strSize = 0;
@@ -457,9 +523,13 @@ char* parseType(lexer*l) {
     return typeStr;
     */
    char* tmpType = malloc(2);
-   tmpType[0] = 't';
+   tmpType[0] = foundStruct ? 's' : 't';
    tmpType[1] = '\0';
    return tmpType;
+}
+
+void writeParser(lexer* l, char* kind, char* ident) {
+    fprintf(l->outfile, "File %s Line %d: %s %s\n", l->filename, l->lineno, kind, ident);
 }
 
 void parserError(lexer* l, char* description) {

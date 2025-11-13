@@ -60,7 +60,7 @@ void destroyBitsets() {
     deleteBitset(escapeBitset);
 }
 
-lexer* createLexer(char* filename) {
+lexer* createLexer(char* filename, int mode) {
     lexer* l = malloc(sizeof(lexer));
     lexStack = malloc(sizeof(lexerState) * MAX_FILE_RECURSION);
     if (!l) return NULL;
@@ -72,11 +72,11 @@ lexer* createLexer(char* filename) {
         exit(1);
     }
 
-    l->outfilename = malloc(strlen(filename) + 6);
+    l->outfilename = malloc(strlen(filename) + 6 + mode);
     strcpy(l->outfilename, filename);
     char* dot = strrchr(l->outfilename, '.');
     if (dot) *dot = '\0';
-    strcat(l->outfilename, ".lexer");
+    strcat(l->outfilename, mode ? ".parser" : ".lexer");
     l->outfile = fopen(l->outfilename, "w");
     if (!l->outfile) {
         fprintf(stderr, "Unable to create output file %s\n", l->outfilename);
@@ -123,6 +123,11 @@ void nextToken(lexer* l) {
                 continue;
             }
             l->finished = 1;
+            l->current.value = EOF;
+            l->current.lexeme[0] = 'E';
+            l->current.lexeme[1] = 'O';
+            l->current.lexeme[2] = 'F';
+            l->current.lexeme[3] = '\0';
             return;
         }
 

@@ -330,7 +330,7 @@ void printAST(ASTNode* node, int depth) {
             printAST(node->node.memberAccess.object, depth + 1);
             break;
         case VAR_DEC:
-            printf("Var Dec: %s\n", node->node.varDec.type);
+            printf("Var Dec:\n");
             for (int i = 0; i < node->node.varDec.count; i++) {
                 printAST(node->node.varDec.decList[i], depth + 1);
             }

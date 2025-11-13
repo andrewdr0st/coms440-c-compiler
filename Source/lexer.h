@@ -76,7 +76,7 @@ typedef struct {
 
 void initBitsets();
 void destroyBitsets();
-lexer* createLexer(char*);
+lexer* createLexer(char*, int);
 void destroyLexer(lexer*);
 void nextToken(lexer*);
 void writeToken(lexer*);

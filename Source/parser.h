@@ -5,6 +5,7 @@
 #include "abstractSyntaxTree.h"
 #include "operators.h"
 #include "astStack.h"
+#include "types.h"
 
 ASTNode* parse(lexer*);
 ASTNode* parseIdentifier(lexer*);
@@ -12,12 +13,12 @@ ASTNode* parseExpression(lexer*);
 ASTNode* parseStatement(lexer*);
 ASTNode* parseStatementBlock(lexer*);
 ASTNode* parseFunction(lexer*);
-ASTNode* parseVarDec(lexer*, char* ident, int scope);
+ASTNode* parseVarDec(lexer*, typeInfo, char* ident, int depth);
 void processOpStack(lexer*, opStack*, astStack*);
 int checkType(lexer*);
-char* parseType(lexer*);
-void writeParser(lexer*, char*, char*);
-void parserError(lexer*, char*);
+typeInfo parseType(lexer*);
 void checkAndConsumeChar(lexer*, char);
+void parserError(lexer*, char* description);
+void typeError(lexer*, char* description, char* issue);
 
 #endif

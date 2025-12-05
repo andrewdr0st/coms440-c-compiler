@@ -3,11 +3,20 @@
 #include "abstractSyntaxTree.h"
 #include "astStack.h"
 #include "operators.h"
+#include "types.h"
+#include "varTable.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+typeList* tList;
+varTable* globalVarTable;
+varTable* localVarTable;
+
 ASTNode* parse(lexer* l) {
+    tList = createTypeList();
+    globalVarTable = createVarTable();
+    localVarTable = createVarTable();
     astStack* stack = createAstStack();
     int count = 0;
     nextToken(l);
@@ -24,7 +33,7 @@ ASTNode* parseFunction(lexer* l) {
     ASTNode* node = NULL;
     astStack* stack;
 
-    char* typename = parseType(l);
+    typeInfo ti = parseType(l);
     if (l->current.value != IDEN_VAL) {
         parserError(l, "Expected an identifier");
     }
@@ -32,25 +41,22 @@ ASTNode* parseFunction(lexer* l) {
     nextToken(l);
 
     if (l->current.value == '(') {
-        writeParser(l, "function", ident);
         stack = createAstStack();
         int count = 0;
         nextToken(l);
         while (l->current.value != ')') {
-            char* t = parseType(l);
-            free(t);
+            typeInfo t = parseType(l);
             if (l->current.value != IDEN_VAL) {
                 parserError(l, "Expected an identifier");
             }
             char* i = copyLexeme(l);
-            writeParser(l, "parameter", i);
             nextToken(l);
             if (l->current.value == '[') {
                 nextToken(l);
                 checkAndConsumeChar(l, ']');
                 pushAstStack(stack, createVarDecArrayNode(i, NULL));
             } else {
-                pushAstStack(stack, createVarNode(i));
+                pushAstStack(stack, createVarNode(i, t));
             }
             count++;
             if (l->current.value == ')') {
@@ -62,21 +68,20 @@ ASTNode* parseFunction(lexer* l) {
             }
         }
         nextToken(l);
-        node = createFunctionDecNode(ident, typename, convertAstStackToArray(stack), count);
+        node = createFunctionDecNode(ident, convertAstStackToArray(stack), count, ti);
         if (l->current.value == '{') {
             nextToken(l);
             int count = 0;
             stack = createAstStack();
             while (l->current.value != '}') {
                 if (checkType(l)) {
-                    char* t = parseType(l);
-                    free(t);
+                    typeInfo t = parseType(l);
                     if (l->current.value != IDEN_VAL) {
                         parserError(l, "Expected an identifier");
                     }
-                    char* i = copyLexeme(l);
+                    char* v = copyLexeme(l);
                     nextToken(l);
-                    pushAstStack(stack, parseVarDec(l, i, 1));
+                    pushAstStack(stack, parseVarDec(l, t, v, 1));
                 } else {
                     pushAstStack(stack, parseStatement(l));
                 }
@@ -89,28 +94,20 @@ ASTNode* parseFunction(lexer* l) {
             checkAndConsumeChar(l, ';');
         }
     } else {
-        node = parseVarDec(l, ident, 0);
+        node = parseVarDec(l, ti, ident, 0);
     }
 
     return node;
 }
 
-ASTNode* parseVarDec(lexer* l, char* ident, int scope) {
+ASTNode* parseVarDec(lexer* l, typeInfo tInfo, char* ident, int depth) {
     ASTNode* node;
     astStack* stack = createAstStack();
     if (l->current.value == '{') {
-        writeParser(l, scope ? "local struct" : "global struct", ident);
         nextToken(l);
         int count = 0;
         while(l->current.value != '}') {
-            char* t = parseType(l);
-            if (t[0] == 's') {
-                if (l->current.value != IDEN_VAL) {
-                    parserError(l, "Expected an identifier");
-                }
-                nextToken(l);
-            }
-            free(t);
+            typeInfo t = parseType(l);
             if (l->current.value != IDEN_VAL) {
                 parserError(l, "Expected an identifier");
             }
@@ -120,18 +117,17 @@ ASTNode* parseVarDec(lexer* l, char* ident, int scope) {
                 }
                 char* i = copyLexeme(l);
                 nextToken(l);
-                writeParser(l, "member", i);
                 if (l->current.value == '[') {
                     nextToken(l);
                     if (l->current.value != INT_LIT_VAL) {
                         parserError(l, "Expected an integer literal");
                     }
-                    ASTNode* arrLen = createLiteralNode(copyLexeme(l));
+                    ASTNode* arrLen = createLiteralNode(copyLexeme(l), createTypeInfo(INT_TYPE_ID, 0, 1));
                     nextToken(l);
                     checkAndConsumeChar(l, ']');
-                    pushAstStack(stack, createVarDecArrayNode(ident, arrLen));
+                    pushAstStack(stack, createVarDecArrayNode(i, arrLen));
                 } else {
-                    pushAstStack(stack, createVarNode(i));
+                    pushAstStack(stack, createVarNode(i, t));
                 }
                 count++;
                 if (l->current.value == ';') {
@@ -153,18 +149,29 @@ ASTNode* parseVarDec(lexer* l, char* ident, int scope) {
                 if (l->current.value != INT_LIT_VAL) {
                     parserError(l, "Expected an integer literal");
                 }
-                ASTNode* arrLen = createLiteralNode(copyLexeme(l));
+                ASTNode* arrLen = createLiteralNode(copyLexeme(l), createTypeInfo(INT_TYPE_ID, 0, 1));
                 nextToken(l);
                 checkAndConsumeChar(l, ']');
                 pushAstStack(stack, createVarDecArrayNode(ident, arrLen));
+                tInfo.isArray = 1;
             } else if (l->current.value == '=') {
                 nextToken(l);
                 ASTNode* val = parseExpression(l);
                 pushAstStack(stack, createVarDecAssignNode(ident, val));
             } else {
-                pushAstStack(stack, createVarNode(ident));
+                pushAstStack(stack, createVarNode(ident, tInfo));
             }
-            writeParser(l, scope ? "local variable" : "global variable", ident);
+            if (depth == 1) {
+                if (checkVarTable(localVarTable, ident) >= 0) {
+                    typeError(l, "Redefinition of local variable", ident);
+                } else {
+                    addToVarTable(localVarTable, ident, tInfo);
+                }
+            } else if (checkVarTable(globalVarTable, ident) >= 0) {
+                typeError(l, "Redefinition of global variable", ident);
+            } else {
+                addToVarTable(globalVarTable, ident, tInfo);
+            }
             count++;
             if (l->current.value == ';') {
                 nextToken(l);
@@ -286,7 +293,12 @@ ASTNode* parseStatementBlock(lexer* l) {
 ASTNode* parseIdentifier(lexer* l) {
     ASTNode* node;
     ASTNode* idx;
+    typeInfo ti;
+    int tidx = 0;
     char* ident = copyLexeme(l);
+    if ((tidx = checkVarTable(localVarTable, ident)) >= 0) {
+        ti = localVarTable->types[tidx];
+    }
     nextToken(l);
     int arrAccess = 0;
 
@@ -331,7 +343,7 @@ ASTNode* parseIdentifier(lexer* l) {
         ASTNode* n = parseIdentifier(l);
         node = createMemberAccessNode(n, ident);
     } else {
-        node = createVarNode(ident);
+        node = createVarNode(ident, ti);
     }
 
     if (arrAccess) {
@@ -373,7 +385,17 @@ ASTNode* parseExpression(lexer* l) {
                 parserError(l, "Expected operator");
             }
             char* val = copyLexeme(l);
-            tmp = createLiteralNode(val);
+            typeInfo t;
+            if (l->current.value == CHAR_LIT_VAL) {
+                t = createTypeInfo(CHAR_TYPE_ID, 0, 1);
+            } else if (l->current.value == INT_LIT_VAL || l->current.value == HEX_VAL) {
+                t = createTypeInfo(INT_TYPE_ID, 0, 1);
+            } else if (l->current.value == REAL_LIT_VAL) {
+                t = createTypeInfo(FLOAT_TYPE_ID, 0, 1);
+            } else {
+                t = createTypeInfo(CHAR_TYPE_ID, 1, 1);
+            }
+            tmp = createLiteralNode(val, t);
             pushAstStack(aStack, tmp);
             nextToken(l);
             wasOp = 0;
@@ -484,11 +506,11 @@ int checkType(lexer* l) {
     return (val == CONST_VAL || val == STRUCT_VAL || val == TYPE_VAL); 
 }
 
-char* parseType(lexer*l) {
+typeInfo parseType(lexer*l) {
     if (!checkType(l)) {
         parserError(l, "Expected type name");
     }
-    char** typeComponents = malloc(sizeof(char*) * 3);
+    char* typeName = NULL;
     int i = 0;
     int foundType = 0;
     int foundConst = 0;
@@ -496,44 +518,36 @@ char* parseType(lexer*l) {
     while (i < 2) {
         if (l->current.value == TYPE_VAL && !foundType) {
             foundType = 1;
+            typeName = copyLexeme(l);
         } else if (l->current.value == CONST_VAL && !foundConst) {
             foundConst = 1;
         } else if (l->current.value == STRUCT_VAL && !foundStruct) {
             foundStruct = 1;
+        } else if (l->current.value == IDEN_VAL && foundStruct && !foundType) {
+            foundType = 1;
+            typeName = copyLexeme(l);
         } else {
             break;
         }
-        typeComponents[i++] = copyLexeme(l);
         nextToken(l);
     }
-    if (!foundType && !foundStruct && foundConst) {
+    if ((!foundType && !foundStruct && foundConst) || (foundStruct && !foundType)) {
         parserError(l, "Expected type name");
     }
-    /* figure out how to get type name
-    int strSize = 0;
-    for (int j = 0; j < i; j++) {
-        strSize += strlen(typeComponents[j]) + 1;
-    }
-    char* typeStr = malloc(strSize);
-    int k = 0;
-    if (i > 0) {
-        strcpy()
-    }
-    typeStr[k] = '\0';
-    return typeStr;
-    */
-   char* tmpType = malloc(2);
-   tmpType[0] = foundStruct ? 's' : 't';
-   tmpType[1] = '\0';
-   return tmpType;
-}
-
-void writeParser(lexer* l, char* kind, char* ident) {
-    fprintf(l->outfile, "File %s Line %d: %s %s\n", l->filename, l->lineno, kind, ident);
+    
+    return createTypeInfo(getTypeId(tList, typeName), 0, foundConst);
 }
 
 void parserError(lexer* l, char* description) {
     fprintf(stderr, "Parser error in file %s line %d at text %s\n%s\n", l->filename, l->lineno, l->current.lexeme, description);
+    fclose(l->infile);
+    fclose(l->outfile);
+    remove(l->outfilename);
+    exit(1);
+}
+
+void typeError(lexer* l, char* description, char* issue) {
+    fprintf(stderr, "Type checking error in file %s line %d\n%s %s\n", l->filename, l->lineno, description, issue);
     fclose(l->infile);
     fclose(l->outfile);
     remove(l->outfilename);

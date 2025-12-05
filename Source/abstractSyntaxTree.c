@@ -1,4 +1,5 @@
 #include "abstractSyntaxTree.h"
+#include "types.h"
 #include <stdlib.h>
 #include <stdio.h>
 
@@ -8,15 +9,17 @@ ASTNode* createNode(ASTNodeType type) {
     return node;
 }
 
-ASTNode* createLiteralNode(char* value) {
+ASTNode* createLiteralNode(char* value, typeInfo t) {
     ASTNode* node = createNode(LITERAL);
     node->node.literal.value = value;
+    node->type = t;
     return node;
 }
 
-ASTNode* createVarNode(char* name) {
+ASTNode* createVarNode(char* name, typeInfo t) {
     ASTNode* node = createNode(VAR);
     node->node.var.name = name;
+    node->type = t;
     return node;
 }
 
@@ -96,12 +99,12 @@ ASTNode* createTernaryOpNode(ASTNode* left, ASTNode* middle, ASTNode* right) {
     return node;
 }
 
-ASTNode* createFunctionDecNode(char* name, char* returnType, ASTNode** params, int paramCount) {
+ASTNode* createFunctionDecNode(char* name, ASTNode** params, int paramCount, typeInfo returnType) {
     ASTNode* node = createNode(FUNCTION_DEC);
     node->node.functionDec.name = name;
-    node->node.functionDec.returnType = returnType;
     node->node.functionDec.params = params;
     node->node.functionDec.paramCount = paramCount;
+    node->type = returnType;
     return node;
 }
 
@@ -245,7 +248,6 @@ void deleteNode(ASTNode* node) {
             break;
         case FUNCTION_DEC:
             free(node->node.functionDec.name);
-            free(node->node.functionDec.returnType);
             for (int i = 0; i < node->node.functionDec.paramCount; i++) {
                 deleteNode(node->node.functionDec.params[i]);
             }

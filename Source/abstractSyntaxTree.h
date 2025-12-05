@@ -1,6 +1,8 @@
 #ifndef ABSTRACT_SYNTAX_TREE_H
 #define ABSTRACT_SYNTAX_TREE_H
 
+#include "types.h"
+
 typedef struct ASTNode ASTNode;
 
 typedef enum {
@@ -96,7 +98,6 @@ typedef struct {
 
 typedef struct {
     char* name;
-    char* returnType;
     ASTNode** params;
     int paramCount;
 } ASTFunctionDecNode;
@@ -160,6 +161,7 @@ typedef struct {
 
 struct ASTNode {
     ASTNodeType nodeType;
+    typeInfo type;
     union {
         ASTLiteralNode literal;
         ASTVarNode var;
@@ -188,8 +190,8 @@ struct ASTNode {
     } node;
 };
 
-ASTNode* createLiteralNode(char*);
-ASTNode* createVarNode(char*);
+ASTNode* createLiteralNode(char*, typeInfo);
+ASTNode* createVarNode(char*, typeInfo);
 ASTNode* createArrayAccessNode(ASTNode*, ASTNode*);
 ASTNode* createMemberAccessNode(ASTNode*, char*);
 ASTNode* createVarDecNode(char*, int, ASTNode**, int);
@@ -200,7 +202,7 @@ ASTNode* createAssignmentNode(ASTNode*, ASTNode*);
 ASTNode* createUnaryOpNode(int, ASTNode*);
 ASTNode* createBinaryOpNode(int, ASTNode*, ASTNode*);
 ASTNode* createTernaryOpNode(ASTNode*, ASTNode*, ASTNode*);
-ASTNode* createFunctionDecNode(char*, char*, ASTNode**, int);
+ASTNode* createFunctionDecNode(char*, ASTNode**, int, typeInfo);
 ASTNode* createFunctionDefNode(ASTNode*, ASTNode*);
 ASTNode* createFunctionCallNode(char*, ASTNode**, int);
 ASTNode* createStatementBlockNode(ASTNode**, int);

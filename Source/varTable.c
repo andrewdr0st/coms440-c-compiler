@@ -35,3 +35,36 @@ void addToVarTable(varTable* vt, char* ident, typeInfo ti) {
 void clearVarTable(varTable* vt) {
     vt->size = 0;
 }
+
+protoTable* createProtoTable() {
+    protoTable* pt = malloc(sizeof(protoTable));
+    pt->maxSize = PROTO_TABLE_INIT_SIZE;
+    pt->size = 0;
+    pt->protos = malloc(sizeof(fproto) * pt->size);
+    return pt;
+}
+
+int createProto(protoTable* pt, char* name, typeInfo returnType, typeInfo* paramTypes, int paramCount) {
+    fproto p;
+    p.name = name;
+    p.returnType = returnType;
+    p.paramTypes = paramTypes;
+    p.paramCount = paramCount;
+    int pos = pt->size;
+    if (pt->size >= pt->maxSize) {
+        pt->maxSize *= 2;
+        pt->protos = realloc(pt->protos, sizeof(fproto) * pt->maxSize);
+    }
+    pt->protos[pos] = p;
+    pt->size++;
+    return pos;
+}
+
+int checkProtoTable(protoTable* pt, char* name) {
+    for (int i = 0; i < pt->size; i++) {
+        if (strcmp(name, pt->protos[i].name) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}

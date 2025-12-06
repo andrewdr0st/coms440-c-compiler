@@ -3,6 +3,7 @@ mycc
 *.exe
 *.lexer
 *.parser
+*.types
 .vscode
 test.c
 test.txt

@@ -76,7 +76,7 @@ lexer* createLexer(char* filename, int mode) {
     strcpy(l->outfilename, filename);
     char* dot = strrchr(l->outfilename, '.');
     if (dot) *dot = '\0';
-    strcat(l->outfilename, mode ? ".parser" : ".lexer");
+    strcat(l->outfilename, mode ? ".types" : ".lexer");
     l->outfile = fopen(l->outfilename, "w");
     if (!l->outfile) {
         fprintf(stderr, "Unable to create output file %s\n", l->outfilename);

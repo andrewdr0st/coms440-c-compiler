@@ -10,6 +10,10 @@ typeInfo createTypeInfo(int t, char isArray, char isConst) {
     return ti;
 }
 
+int typecmp(typeInfo t1, typeInfo t2) {
+    return t1.t == t2.t && t1.isArray == t2.isArray && t1.isConst == t2.isConst;
+}
+
 typeList* createTypeList() {
     typeList* list = malloc(sizeof(typeList));
     list->names = malloc(sizeof(char*) * TYPE_LIST_INIT_LENGTH);
@@ -32,4 +36,31 @@ int getTypeId(typeList* list, char* name) {
     list->names[i] = strdup(name);
     list->size++;
     return i;
+}
+
+typeStack* createTypeStack() {
+    typeStack* ts = malloc(sizeof(typeStack));
+    ts->size = 0;
+    ts->maxSize = TYPE_LIST_INIT_LENGTH;
+    ts->stack = malloc(sizeof(typeInfo) * ts->maxSize);
+    return ts;
+}
+
+void pushTypeStack(typeStack* ts, typeInfo ti) {
+    if (ts->size >= ts->maxSize) {
+        ts->maxSize *= 2;
+        ts->stack = realloc(ts->stack, sizeof(typeInfo) * ts->maxSize);
+    }
+    ts->stack[ts->size++] = ti;
+}
+
+typeInfo* convertTypeStackToList(typeStack* ts) {
+    if (ts->size == 0) {
+        free(ts);
+        return NULL;
+    }
+    ts->stack = realloc(ts->stack, sizeof(typeInfo) * ts->size);
+    typeInfo* list = ts->stack;
+    free(ts);
+    return list;
 }

@@ -17,7 +17,6 @@ typedef struct {
     char* name;
     typeInfo returnType;
     typeInfo* paramTypes;
-    char** paramIdents;
     int paramCount;
 } fproto;
 
@@ -38,5 +37,8 @@ varTable* createVarTable();
 int checkVarTable(varTable*, char* ident);
 void addToVarTable(varTable*, char* ident, typeInfo ti);
 void clearVarTable(varTable*);
+protoTable* createProtoTable();
+int createProto(protoTable*, char* name, typeInfo returnType, typeInfo* paramTypes, int paramCount);
+int checkProtoTable(protoTable*, char* name);
 
 #endif

@@ -18,7 +18,6 @@ typedef enum {
     UNARY_OP,
     BINARY_OP,
     TERNARY_OP,
-    FUNCTION_DEC,
     FUNCTION_DEF,
     FUNCTION_CALL,
     STATEMENT_BLOCK,
@@ -97,13 +96,7 @@ typedef struct {
 } ASTTernaryOpNode;
 
 typedef struct {
-    char* name;
-    ASTNode** params;
-    int paramCount;
-} ASTFunctionDecNode;
-
-typedef struct {
-    ASTNode* functionDec;
+    int protoId;
     ASTNode* body;
 } ASTFunctionDefNode;
 
@@ -175,7 +168,6 @@ struct ASTNode {
         ASTUnaryOpNode unaryOp;
         ASTBinaryOpNode binaryOp;
         ASTTernaryOpNode ternaryOp;
-        ASTFunctionDecNode functionDec;
         ASTFunctionDefNode functionDef;
         ASTFunctionCallNode functionCall;
         ASTStatementBlockNode statementBlock;
@@ -202,9 +194,8 @@ ASTNode* createAssignmentNode(ASTNode*, ASTNode*);
 ASTNode* createUnaryOpNode(int, ASTNode*);
 ASTNode* createBinaryOpNode(int, ASTNode*, ASTNode*);
 ASTNode* createTernaryOpNode(ASTNode*, ASTNode*, ASTNode*);
-ASTNode* createFunctionDecNode(char*, ASTNode**, int, typeInfo);
-ASTNode* createFunctionDefNode(ASTNode*, ASTNode*);
-ASTNode* createFunctionCallNode(char*, ASTNode**, int);
+ASTNode* createFunctionDefNode(int, ASTNode*);
+ASTNode* createFunctionCallNode(char*, ASTNode**, int, typeInfo);
 ASTNode* createStatementBlockNode(ASTNode**, int);
 ASTNode* createIfNode(ASTNode*, ASTNode*);
 ASTNode* createIfElseNode(ASTNode*, ASTNode*, ASTNode*);

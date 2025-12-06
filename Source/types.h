@@ -21,8 +21,18 @@ typedef struct {
     int maxSize;
 } typeList;
 
+typedef struct {
+    typeInfo* stack;
+    int size;
+    int maxSize;
+} typeStack;
+
 typeInfo createTypeInfo(int t, char isArray, char isConst);
+int typecmp(typeInfo t1, typeInfo t2);
 typeList* createTypeList();
 int getTypeId(typeList* list, char* name);
+typeStack* createTypeStack();
+void pushTypeStack(typeStack*, typeInfo);
+typeInfo* convertTypeStackToList(typeStack*);
 
 #endif

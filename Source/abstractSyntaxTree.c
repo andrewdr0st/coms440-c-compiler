@@ -99,27 +99,19 @@ ASTNode* createTernaryOpNode(ASTNode* left, ASTNode* middle, ASTNode* right) {
     return node;
 }
 
-ASTNode* createFunctionDecNode(char* name, ASTNode** params, int paramCount, typeInfo returnType) {
-    ASTNode* node = createNode(FUNCTION_DEC);
-    node->node.functionDec.name = name;
-    node->node.functionDec.params = params;
-    node->node.functionDec.paramCount = paramCount;
-    node->type = returnType;
-    return node;
-}
-
-ASTNode* createFunctionDefNode(ASTNode* functionDec, ASTNode* body) {
+ASTNode* createFunctionDefNode(int protoId, ASTNode* body) {
     ASTNode* node = createNode(FUNCTION_DEF);
-    node->node.functionDef.functionDec = functionDec;
+    node->node.functionDef.protoId = protoId;
     node->node.functionDef.body = body;
     return node;
 }
 
-ASTNode* createFunctionCallNode(char* name, ASTNode** args, int argCount) {
+ASTNode* createFunctionCallNode(char* name, ASTNode** args, int argCount, typeInfo ti) {
     ASTNode* node = createNode(FUNCTION_CALL);
     node->node.functionCall.name = name;
     node->node.functionCall.args = args;
     node->node.functionCall.argCount = argCount;
+    node->type = ti;
     return node;
 }
 
@@ -246,15 +238,7 @@ void deleteNode(ASTNode* node) {
             deleteNode(node->node.ternaryOp.middle);
             deleteNode(node->node.ternaryOp.right);
             break;
-        case FUNCTION_DEC:
-            free(node->node.functionDec.name);
-            for (int i = 0; i < node->node.functionDec.paramCount; i++) {
-                deleteNode(node->node.functionDec.params[i]);
-            }
-            free(node->node.functionDec.params);
-            break;
         case FUNCTION_DEF:
-            deleteNode(node->node.functionDef.functionDec);
             deleteNode(node->node.functionDef.body);
             break;
         case FUNCTION_CALL:
@@ -365,15 +349,8 @@ void printAST(ASTNode* node, int depth) {
             printAST(node->node.ternaryOp.middle, depth + 1);
             printAST(node->node.ternaryOp.right, depth + 1);
             break;
-        case FUNCTION_DEC:
-            printf("Function Dec: %s\n", node->node.functionDec.name);
-            for (int i = 0; i < node->node.functionDec.paramCount; i++) {
-                printAST(node->node.functionDec.params[i], depth + 1);
-            }
-            break;
         case FUNCTION_DEF:
-            printf("Function Def:\n");
-            printAST(node->node.functionDef.functionDec, depth + 1);
+            printf("Function Def: %d\n", node->node.functionDef.protoId);
             printAST(node->node.functionDef.body, depth + 1);
             break;
         case FUNCTION_CALL:

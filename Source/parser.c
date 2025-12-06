@@ -12,11 +12,13 @@
 typeList* tList;
 varTable* globalVarTable;
 varTable* localVarTable;
+protoTable* functionProtos;
 
 ASTNode* parse(lexer* l) {
     tList = createTypeList();
     globalVarTable = createVarTable();
     localVarTable = createVarTable();
+    functionProtos = createProtoTable();
     astStack* stack = createAstStack();
     int count = 0;
     nextToken(l);
@@ -41,7 +43,13 @@ ASTNode* parseFunction(lexer* l) {
     nextToken(l);
 
     if (l->current.value == '(') {
-        stack = createAstStack();
+        int existingFun = checkProtoTable(functionProtos, ident);
+        if (existingFun >= 0 && !typecmp(functionProtos->protos[existingFun].returnType, ti)) {
+            typeError(l, "Redeclaration of function", ident);
+        } else if (checkVarTable(globalVarTable, ident) >= 0) {
+            typeError(l, "Redeclaration of variable", ident);
+        }
+        typeStack* tstack = createTypeStack();
         int count = 0;
         nextToken(l);
         while (l->current.value != ')') {
@@ -54,9 +62,20 @@ ASTNode* parseFunction(lexer* l) {
             if (l->current.value == '[') {
                 nextToken(l);
                 checkAndConsumeChar(l, ']');
-                pushAstStack(stack, createVarDecArrayNode(i, NULL));
-            } else {
-                pushAstStack(stack, createVarNode(i, t));
+                t.isArray = 1;
+            }
+            if (checkVarTable(localVarTable, i) >= 0) {
+                typeError(l, "Redeclaration of parameter", i);
+            }
+            addToVarTable(localVarTable, i, t);
+            pushTypeStack(tstack, t);
+            if (existingFun >= 0) {
+                fproto f = functionProtos->protos[existingFun];
+                if (count >= f.paramCount) {
+                    typeError(l, "Too many parameters in function declaration", ident);
+                } else if (!typecmp(f.paramTypes[count], t)) {
+                    typeError(l, "Parameter type mismatch in function declaration", ident);
+                }
             }
             count++;
             if (l->current.value == ')') {
@@ -68,7 +87,11 @@ ASTNode* parseFunction(lexer* l) {
             }
         }
         nextToken(l);
-        node = createFunctionDecNode(ident, convertAstStackToArray(stack), count, ti);
+        if (existingFun < 0) {
+            existingFun = createProto(functionProtos, ident, ti, convertTypeStackToList(tstack), count);
+        } else if (functionProtos->protos[existingFun].paramCount != count) {
+            typeError(l, "Parameter count mismatch in function declaration", ident);
+        }
         if (l->current.value == '{') {
             nextToken(l);
             int count = 0;
@@ -89,10 +112,11 @@ ASTNode* parseFunction(lexer* l) {
             }
             checkAndConsumeChar(l, '}');
             ASTNode* body = createStatementBlockNode(convertAstStackToArray(stack), count);
-            node = createFunctionDefNode(node, body);
+            node = createFunctionDefNode(existingFun, body);
         } else {
             checkAndConsumeChar(l, ';');
         }
+        clearVarTable(localVarTable);
     } else {
         node = parseVarDec(l, ti, ident, 0);
     }
@@ -294,10 +318,18 @@ ASTNode* parseIdentifier(lexer* l) {
     ASTNode* node;
     ASTNode* idx;
     typeInfo ti;
+    int identType = 0;
     int tidx = 0;
     char* ident = copyLexeme(l);
     if ((tidx = checkVarTable(localVarTable, ident)) >= 0) {
         ti = localVarTable->types[tidx];
+    } else if ((tidx = checkVarTable(globalVarTable, ident)) >= 0) {
+        ti = globalVarTable->types[tidx];
+    } else if ((tidx = checkProtoTable(functionProtos, ident)) >= 0) {
+        ti = functionProtos->protos[tidx].returnType;
+        identType = 1;
+    } else {
+        typeError(l, "Unkown identifier", ident);
     }
     nextToken(l);
     int arrAccess = 0;
@@ -311,6 +343,9 @@ ASTNode* parseIdentifier(lexer* l) {
         nextToken(l);
         arrAccess = 1;
     } else if (l->current.value == '(') {
+        if (identType != 1) {
+            typeError(l, ident, "is not a function");
+        }
         nextToken(l);
         ASTNode** args = NULL;
         int argCount = 0;
@@ -331,7 +366,10 @@ ASTNode* parseIdentifier(lexer* l) {
             argCount = aStack->current + 1;
             args = convertAstStackToArray(aStack);
         }
-        node = createFunctionCallNode(ident, args, argCount);
+        if (argCount != functionProtos->protos[tidx].paramCount) {
+            typeError(l, "Incorrect number of arguments for function", ident);
+        }
+        node = createFunctionCallNode(ident, args, argCount, ti);
         return node;
     }
 

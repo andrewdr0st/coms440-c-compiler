@@ -72,7 +72,7 @@ lexer* createLexer(char* filename, int mode) {
         exit(1);
     }
 
-    l->outfilename = malloc(strlen(filename) + 6 + mode);
+    l->outfilename = malloc(strlen(filename) + 6);
     strcpy(l->outfilename, filename);
     char* dot = strrchr(l->outfilename, '.');
     if (dot) *dot = '\0';

@@ -11,7 +11,7 @@ typeInfo createTypeInfo(int t, char isArray, char isConst) {
 }
 
 int typecmp(typeInfo t1, typeInfo t2) {
-    return t1.t == t2.t && t1.isArray == t2.isArray && t1.isConst == t2.isConst;
+    return t1.t == t2.t && t1.isArray == t2.isArray;
 }
 
 typeList* createTypeList() {
@@ -19,12 +19,16 @@ typeList* createTypeList() {
     list->names = malloc(sizeof(char*) * TYPE_LIST_INIT_LENGTH);
     list->maxSize = TYPE_LIST_INIT_LENGTH;
     list->size = TYPE_LIST_STRUCT_OFFSET;
+    list->names[VOID_TYPE_ID] = strdup("void");
+    list->names[CHAR_TYPE_ID] = strdup("char");
+    list->names[INT_TYPE_ID] = strdup("int");
+    list->names[FLOAT_TYPE_ID] = strdup("float");
     return list;
 }
 
 int getTypeId(typeList* list, char* name) {
     int i;
-    for (i = TYPE_LIST_STRUCT_OFFSET; i < list->size; i++) {
+    for (i = 0; i < list->size; i++) {
         if (strcmp(name, list->names[i]) == 0) {
             return i;
         }
@@ -63,4 +67,41 @@ typeInfo* convertTypeStackToList(typeStack* ts) {
     typeInfo* list = ts->stack;
     free(ts);
     return list;
+}
+
+int checkInputType(int expected, typeInfo in) {
+    if (expected == ANY_TYPE_ID) {
+        return 1;
+    } else if (expected == INTEGER_TYPE_ID) {
+        if (in.isArray) {
+            return 0;
+        }
+        return (in.t == CHAR_TYPE_ID || in.t == INT_TYPE_ID);
+    } else if (expected == NUMERIC_TYPE_ID) {
+        if (in.isArray) {
+            return 0;
+        }
+        return (in.t == CHAR_TYPE_ID || in.t == INT_TYPE_ID || in.t == FLOAT_TYPE_ID);
+    } else {
+        if (in.isArray) {
+            return 0;
+        }
+        return in.t == expected;
+    }
+}
+
+typeInfo widen(typeInfo t1, typeInfo t2) {
+    typeInfo t = {0, 0, 1};
+    if (!(t1.t == CHAR_TYPE_ID || t1.t == INT_TYPE_ID || t1.t == FLOAT_TYPE_ID) || t1.isArray) {
+        return t;
+    }
+    if (!(t2.t == CHAR_TYPE_ID || t2.t == INT_TYPE_ID || t2.t == FLOAT_TYPE_ID) || t2.isArray) {
+        return t;
+    }
+    if (t1.t > t2.t) {
+        t.t = t1.t;
+    } else {
+        t.t = t2.t;
+    }
+    return t;
 }

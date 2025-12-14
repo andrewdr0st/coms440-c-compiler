@@ -9,6 +9,8 @@ typedef struct {
     int priority;
     int rightAssociative;
     int operands;
+    int inType;
+    int outType;
 } operatorEntry;
 
 typedef struct {

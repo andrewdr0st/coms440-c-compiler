@@ -56,6 +56,8 @@ ASTNode* parseFunction(lexer* l) {
             typeInfo t = parseType(l);
             if (l->current.value != IDEN_VAL) {
                 parserError(l, "Expected an identifier");
+            } else if (t.t == VOID_TYPE_ID) {
+                typeError(l, "Paramter cannot have type", "void");
             }
             char* i = copyLexeme(l);
             nextToken(l);
@@ -93,6 +95,9 @@ ASTNode* parseFunction(lexer* l) {
             typeError(l, "Parameter count mismatch in function declaration", ident);
         }
         if (l->current.value == '{') {
+            if (functionProtos->protos[existingFun].defined) {
+                typeError(l, "Redefinition of function", ident);
+            }
             nextToken(l);
             int count = 0;
             stack = createAstStack();
@@ -113,6 +118,7 @@ ASTNode* parseFunction(lexer* l) {
             checkAndConsumeChar(l, '}');
             ASTNode* body = createStatementBlockNode(convertAstStackToArray(stack), count);
             node = createFunctionDefNode(existingFun, body);
+            functionProtos->protos[existingFun].defined = 1;
         } else {
             checkAndConsumeChar(l, ';');
         }
@@ -127,6 +133,9 @@ ASTNode* parseFunction(lexer* l) {
 ASTNode* parseVarDec(lexer* l, typeInfo tInfo, char* ident, int depth) {
     ASTNode* node;
     astStack* stack = createAstStack();
+    if (tInfo.t == VOID_TYPE_ID) {
+        typeError(l, "Variable cannot have type", "void");
+    }
     if (l->current.value == '{') {
         nextToken(l);
         int count = 0;
@@ -351,8 +360,16 @@ ASTNode* parseIdentifier(lexer* l) {
         int argCount = 0;
         astStack* aStack = createAstStack();
         int fval = l->current.value;
+        fproto fp = functionProtos->protos[tidx];
         while(fval != ')') {
-            pushAstStack(aStack, parseExpression(l));
+            ASTNode* argNode = parseExpression(l);
+            if (argCount >= fp.paramCount) {
+                typeError(l, "Incorrect number of arguments for function", ident);
+            }
+            if (!typecmp(fp.paramTypes[argCount], argNode->type)) {
+                typeError(l, "Incorrect type for argument of", ident);
+            }
+            pushAstStack(aStack, argNode);
             if (l->current.value == ')') {
                 break;
             }
@@ -366,7 +383,7 @@ ASTNode* parseIdentifier(lexer* l) {
             argCount = aStack->current + 1;
             args = convertAstStackToArray(aStack);
         }
-        if (argCount != functionProtos->protos[tidx].paramCount) {
+        if (argCount != fp.paramCount) {
             typeError(l, "Incorrect number of arguments for function", ident);
         }
         node = createFunctionCallNode(ident, args, argCount, ti);
@@ -480,6 +497,8 @@ ASTNode* parseExpression(lexer* l) {
                     tmp = peekAstStack(aStack);
                     if (tmp->nodeType != VAR && tmp->nodeType != MEMBER_ACCESS && tmp->nodeType != ARRAY_ACCESS) {
                         parserError(l, "Assignment can only be done to an l-value");
+                    } else if (tmp->type.isConst) {
+                        typeError(l, "Cannot assign to const", "variable");
                     }
                 }
                 operatorEntry topOp = peekOpStack(oStack);
@@ -509,17 +528,35 @@ ASTNode* parseExpression(lexer* l) {
 
 void processOpStack(lexer* l, opStack* oStack, astStack* aStack) {
     operatorEntry opE = popOpStack(oStack);
+    typeInfo ti = {0, 0, 1};
     if (opE.operands == 1) {
         if (aStack->current < 0) {
             parserError(l, "Invalid expression");
         }
-        pushAstStack(aStack, createUnaryOpNode(opE.op, popAstStack(aStack)));
+        ASTNode* n1 = popAstStack(aStack);
+        if (!checkInputType(opE.inType, n1->type)) {
+            typeError(l, "Invalid input type for", "expression");
+        }
+        if (opE.outType > 0) {
+            ti.t = opE.outType;
+        } else {
+            ti.t = n1->type.t;
+        }
+        pushAstStack(aStack, createUnaryOpNode(opE.op, n1, ti));
     } else if (opE.operands == 2) {
         if (aStack->current < 1) {
             parserError(l, "Invalid expression");
         }
-        ASTNode* tmp = popAstStack(aStack);
-        pushAstStack(aStack, createBinaryOpNode(opE.op, popAstStack(aStack), tmp));
+        ASTNode* n2 = popAstStack(aStack);
+        ASTNode* n1 = popAstStack(aStack);
+        if (!checkInputType(opE.inType, n1->type) || !checkInputType(opE.inType, n2->type)) {
+            typeError(l, "Invalid input type for", "expression");
+        }
+        ti = widen(n1->type, n2->type);
+        if (opE.outType > 0) {
+            ti.t = opE.outType;
+        }
+        pushAstStack(aStack, createBinaryOpNode(opE.op, n1, n2, ti));
     } else if (opE.operands == 3) {
         if (aStack->current < 2) {
             parserError(l, "Invalid expression");
@@ -527,15 +564,35 @@ void processOpStack(lexer* l, opStack* oStack, astStack* aStack) {
         if (opE.op == '?' || popOpStack(oStack).op != '?') {
             parserError(l, "? does not have matching :");
         }
-        ASTNode* tmp = popAstStack(aStack);
-        ASTNode* tmp2 = popAstStack(aStack);
-        pushAstStack(aStack, createTernaryOpNode(popAstStack(aStack), tmp2, tmp));
+        ASTNode* n3 = popAstStack(aStack);
+        ASTNode* n2 = popAstStack(aStack);
+        ASTNode* n1 = popAstStack(aStack);
+        if (!checkInputType(NUMERIC_TYPE_ID, n1->type)) {
+            typeError(l, "Invalid input type for", "expression");
+        }
+        ti = widen(n2->type, n3->type);
+        if (ti.t == 0) {
+            if (typecmp(n2->type, n3->type)) {
+                ti = n2->type;
+                ti.isConst = 1;
+            } else {
+                typeError(l, "Invalid input type for", "expression");
+            }
+        }
+        pushAstStack(aStack, createTernaryOpNode(n1, n2, n3, ti));
     } else {
         if (aStack->current < 1) {
             parserError(l, "Invalid expression");
         }
-        ASTNode* tmp = popAstStack(aStack);
-        pushAstStack(aStack, createAssignmentNode(popAstStack(aStack), tmp));
+        ASTNode* n2 = popAstStack(aStack);
+        ASTNode* n1 = popAstStack(aStack);
+        if (!typecmp(n1->type, n2->type)) {
+            ti = widen(n1->type, n2->type);
+            if (ti.t == 0 || n1->type.t < n2->type.t) {
+                typeError(l, "Invalid input type for", "expression");
+            }
+        }
+        pushAstStack(aStack, createAssignmentNode(n1, n2));
     }
 }
 

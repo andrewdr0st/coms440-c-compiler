@@ -18,6 +18,7 @@ typedef struct {
     typeInfo returnType;
     typeInfo* paramTypes;
     int paramCount;
+    int defined;
 } fproto;
 
 typedef struct {

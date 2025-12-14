@@ -8,6 +8,9 @@
 #define CHAR_TYPE_ID 1
 #define INT_TYPE_ID 2
 #define FLOAT_TYPE_ID 3
+#define ANY_TYPE_ID -1
+#define NUMERIC_TYPE_ID -2
+#define INTEGER_TYPE_ID -3
 
 typedef struct {
     int t;
@@ -34,5 +37,7 @@ int getTypeId(typeList* list, char* name);
 typeStack* createTypeStack();
 void pushTypeStack(typeStack*, typeInfo);
 typeInfo* convertTypeStackToList(typeStack*);
+int checkInputType(int expected, typeInfo in);
+typeInfo widen(typeInfo t1, typeInfo t2);
 
 #endif

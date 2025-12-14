@@ -76,26 +76,29 @@ ASTNode* createAssignmentNode(ASTNode* target, ASTNode* value) {
     return node;
 }
 
-ASTNode* createUnaryOpNode(int op, ASTNode* expr) {
+ASTNode* createUnaryOpNode(int op, ASTNode* expr, typeInfo t) {
     ASTNode* node = createNode(UNARY_OP);
     node->node.unaryOp.op = op;
     node->node.unaryOp.expr = expr;
+    node->type = t;
     return node;
 }
 
-ASTNode* createBinaryOpNode(int op, ASTNode* left, ASTNode* right) {
+ASTNode* createBinaryOpNode(int op, ASTNode* left, ASTNode* right, typeInfo t) {
     ASTNode* node = createNode(BINARY_OP);
     node->node.binaryOp.op = op;
     node->node.binaryOp.left = left;
     node->node.binaryOp.right = right;
+    node->type = t;
     return node;
 }
 
-ASTNode* createTernaryOpNode(ASTNode* left, ASTNode* middle, ASTNode* right) {
+ASTNode* createTernaryOpNode(ASTNode* left, ASTNode* middle, ASTNode* right, typeInfo t) {
     ASTNode* node = createNode(TERNARY_OP);
     node->node.ternaryOp.left = left;
     node->node.ternaryOp.middle = middle;
     node->node.ternaryOp.right = right;
+    node->type = t;
     return node;
 }
 

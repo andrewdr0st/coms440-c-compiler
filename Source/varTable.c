@@ -69,3 +69,42 @@ int checkProtoTable(protoTable* pt, char* name) {
     }
     return -1;
 }
+
+structDefTable* createStructDefTable() {
+    structDefTable* st = malloc(sizeof(structDefTable));
+    st->maxSize = STRUCT_DEF_TABLE_INIT_SIZE;
+    st->size = 0;
+    st->defs = malloc(sizeof(structDef) * st->size);
+    return st;
+}
+
+int createStructDef(structDefTable* st, int typeId, typeInfo* memberTypes, char** memberIdents, int memberCount) {
+    structDef s;
+    s.typeId = typeId;
+    s.memberTypes = memberTypes;
+    s.memberIdents = memberIdents;
+    s.memberCount = memberCount;
+    int pos = st->size;
+    if (st->size >= st->maxSize) {
+        st->maxSize *= 2;
+        st->defs = realloc(st->defs, sizeof(structDef) * st->maxSize);
+    }
+    st->defs[pos] = s;
+    st->size++;
+    return pos;
+}
+
+typeInfo checkStructMemberType(structDefTable* st, int structId, char* memberIdent) {
+    typeInfo ti = {0, 0, 0};
+    structId -= 4;
+    if (structId >= st->size) {
+        return ti;
+    }
+    structDef s = st->defs[structId];
+    for (int i = 0; i < s.memberCount; i++) {
+        if (strcmp(s.memberIdents[i], memberIdent) == 0) {
+            return s.memberTypes[i];
+        }
+    }
+    return ti;
+}

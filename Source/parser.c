@@ -13,12 +13,15 @@ typeList* tList;
 varTable* globalVarTable;
 varTable* localVarTable;
 protoTable* functionProtos;
+structDefTable* structDefs;
+int currentFunc = 0;
 
 ASTNode* parse(lexer* l) {
     tList = createTypeList();
     globalVarTable = createVarTable();
     localVarTable = createVarTable();
     functionProtos = createProtoTable();
+    structDefs = createStructDefTable();
     astStack* stack = createAstStack();
     int count = 0;
     nextToken(l);
@@ -36,6 +39,53 @@ ASTNode* parseFunction(lexer* l) {
     astStack* stack;
 
     typeInfo ti = parseType(l);
+    if (ti.t > 3) {
+        if (l->current.value == '{') {
+            typeStack* tStack = createTypeStack();
+            strStack* identStack = createStrStack();
+            nextToken(l);
+            int count = 0;
+            while(l->current.value != '}') {
+                typeInfo t = parseType(l);
+                if (t.t > 3) {
+                    if (t.t - 4 >= structDefs->size) {
+                        typeError(l, "Unkown type struct", tList->names[t.t]);
+                    }
+                }
+                if (l->current.value != IDEN_VAL) {
+                    parserError(l, "Expected an identifier");
+                }
+                while (l->current.value != ';') {
+                    if (l->current.value != IDEN_VAL) {
+                        parserError(l, "Expected an identifier");
+                    }
+                    char* i = copyLexeme(l);
+                    pushStrStack(identStack, i);
+                    nextToken(l);
+                    if (l->current.value == '[') {
+                        nextToken(l);
+                        if (l->current.value != INT_LIT_VAL) {
+                            parserError(l, "Expected an integer literal");
+                        }
+                        nextToken(l);
+                        checkAndConsumeChar(l, ']');
+                        t.isArray = 1;
+                    }
+                    pushTypeStack(tStack, t);
+                    count++;
+                    if (l->current.value == ';') {
+                        break;
+                    }
+                    checkAndConsumeChar(l, ',');
+                }
+                checkAndConsumeChar(l, ';');
+            }
+            nextToken(l);
+            checkAndConsumeChar(l, ';');
+            createStructDef(structDefs, ti.t, convertTypeStackToList(tStack), convertStrStackToList(identStack), count);
+            return NULL;
+        }
+    }
     if (l->current.value != IDEN_VAL) {
         parserError(l, "Expected an identifier");
     }
@@ -98,6 +148,7 @@ ASTNode* parseFunction(lexer* l) {
             if (functionProtos->protos[existingFun].defined) {
                 typeError(l, "Redefinition of function", ident);
             }
+            currentFunc = existingFun;
             nextToken(l);
             int count = 0;
             stack = createAstStack();
@@ -136,89 +187,62 @@ ASTNode* parseVarDec(lexer* l, typeInfo tInfo, char* ident, int depth) {
     if (tInfo.t == VOID_TYPE_ID) {
         typeError(l, "Variable cannot have type", "void");
     }
-    if (l->current.value == '{') {
-        nextToken(l);
-        int count = 0;
-        while(l->current.value != '}') {
-            typeInfo t = parseType(l);
-            if (l->current.value != IDEN_VAL) {
-                parserError(l, "Expected an identifier");
-            }
-            while (l->current.value != ';') {
-                if (l->current.value != IDEN_VAL) {
-                    parserError(l, "Expected an identifier");
-                }
-                char* i = copyLexeme(l);
-                nextToken(l);
-                if (l->current.value == '[') {
-                    nextToken(l);
-                    if (l->current.value != INT_LIT_VAL) {
-                        parserError(l, "Expected an integer literal");
-                    }
-                    ASTNode* arrLen = createLiteralNode(copyLexeme(l), createTypeInfo(INT_TYPE_ID, 0, 1));
-                    nextToken(l);
-                    checkAndConsumeChar(l, ']');
-                    pushAstStack(stack, createVarDecArrayNode(i, arrLen));
-                } else {
-                    pushAstStack(stack, createVarNode(i, t));
-                }
-                count++;
-                if (l->current.value == ';') {
-                    break;
-                }
-                checkAndConsumeChar(l, ',');
-            }
-            checkAndConsumeChar(l, ';');
+    if (tInfo.t > 3) {
+        if (tInfo.t - 4 >= structDefs->size) {
+            typeError(l, "Unkown type struct", tList->names[tInfo.t]);
         }
-        node = createStructDecNode(ident, NULL, convertAstStackToArray(stack), count);
-        nextToken(l);
-        checkAndConsumeChar(l, ';');
-    } else {
-        stack = createAstStack();
-        int count = 0;
-        while(1) {
-            if (l->current.value == '[') {
-                nextToken(l);
-                if (l->current.value != INT_LIT_VAL) {
-                    parserError(l, "Expected an integer literal");
-                }
-                ASTNode* arrLen = createLiteralNode(copyLexeme(l), createTypeInfo(INT_TYPE_ID, 0, 1));
-                nextToken(l);
-                checkAndConsumeChar(l, ']');
-                pushAstStack(stack, createVarDecArrayNode(ident, arrLen));
-                tInfo.isArray = 1;
-            } else if (l->current.value == '=') {
-                nextToken(l);
-                ASTNode* val = parseExpression(l);
-                pushAstStack(stack, createVarDecAssignNode(ident, val));
-            } else {
-                pushAstStack(stack, createVarNode(ident, tInfo));
-            }
-            if (depth == 1) {
-                if (checkVarTable(localVarTable, ident) >= 0) {
-                    typeError(l, "Redefinition of local variable", ident);
-                } else {
-                    addToVarTable(localVarTable, ident, tInfo);
-                }
-            } else if (checkVarTable(globalVarTable, ident) >= 0) {
-                typeError(l, "Redefinition of global variable", ident);
-            } else {
-                addToVarTable(globalVarTable, ident, tInfo);
-            }
-            count++;
-            if (l->current.value == ';') {
-                nextToken(l);
-                break;
-            }
-            checkAndConsumeChar(l, ',');
-            if (l->current.value != IDEN_VAL) {
-                parserError(l, "Expected an identifier");
-            }
-            ident = copyLexeme(l);
-            nextToken(l);
-        }
-        node = createVarDecNode(NULL, 0, convertAstStackToArray(stack), count);
     }
+    stack = createAstStack();
+    int count = 0;
+    while(1) {
+        if (l->current.value == '[') {
+            nextToken(l);
+            if (l->current.value != INT_LIT_VAL) {
+                parserError(l, "Expected an integer literal");
+            }
+            ASTNode* arrLen = createLiteralNode(copyLexeme(l), createTypeInfo(INT_TYPE_ID, 0, 1));
+            nextToken(l);
+            checkAndConsumeChar(l, ']');
+            pushAstStack(stack, createVarDecArrayNode(ident, arrLen));
+            tInfo.isArray = 1;
+        } else if (l->current.value == '=') {
+            nextToken(l);
+            ASTNode* val = parseExpression(l);
+            typeInfo ti = tInfo;
+            if (!typecmp(tInfo, val->type)) {
+                ti = widen(tInfo, val->type);
+                if (ti.t == 0 || tInfo.t < val->type.t) {
+                    typeError(l, "Invalid input type for assignment, expected", tList->names[tInfo.t]);
+                }
+            }
+            pushAstStack(stack, createVarDecAssignNode(ident, val));
+        } else {
+            pushAstStack(stack, createVarNode(ident, tInfo));
+        }
+        if (depth == 1) {
+            if (checkVarTable(localVarTable, ident) >= 0) {
+                typeError(l, "Redefinition of local variable", ident);
+            } else {
+                addToVarTable(localVarTable, ident, tInfo);
+            }
+        } else if (checkVarTable(globalVarTable, ident) >= 0) {
+            typeError(l, "Redefinition of global variable", ident);
+        } else {
+            addToVarTable(globalVarTable, ident, tInfo);
+        }
+        count++;
+        if (l->current.value == ';') {
+            nextToken(l);
+            break;
+        }
+        checkAndConsumeChar(l, ',');
+        if (l->current.value != IDEN_VAL) {
+            parserError(l, "Expected an identifier");
+        }
+        ident = copyLexeme(l);
+        nextToken(l);
+    }
+    node = createVarDecNode(convertAstStackToArray(stack), count);
 
     return node;
 }
@@ -236,10 +260,19 @@ ASTNode* parseStatement(lexer* l) {
         nextToken(l);
         checkAndConsumeChar(l, ';');
     } else if (l->current.value == RETURN_VAL) {
+        typeInfo returnType = {0, 0, 0};
+        typeInfo fType = functionProtos->protos[currentFunc].returnType;
         nextToken(l);
         if (l->current.value != ';') {
             exprNode = parseExpression(l);
-        } 
+            returnType = exprNode->type;
+        }
+        if (!typecmp(fType, returnType)) {
+            typeInfo w = widen(fType, returnType);
+            if (w.t == 0 || fType.t < returnType.t) {
+                typeError(l, "Return statement does not have type", tList->names[fType.t]);
+            }
+        }
         node = createReturnNode(exprNode);
         checkAndConsumeChar(l, ';');
     } else if (l->current.value == IF_VAL) {
@@ -294,6 +327,7 @@ ASTNode* parseStatement(lexer* l) {
         node = createDoWhileLoopNode(exprNode, sBlockNode);
     } else {
         node = parseExpression(l);
+        writeType(l, node);
         checkAndConsumeChar(l, ';');
     }
 
@@ -323,14 +357,19 @@ ASTNode* parseStatementBlock(lexer* l) {
     return createStatementBlockNode(statements, count);
 }
 
-ASTNode* parseIdentifier(lexer* l) {
+ASTNode* parseIdentifier(lexer* l, int inStruct) {
     ASTNode* node;
     ASTNode* idx;
     typeInfo ti;
     int identType = 0;
     int tidx = 0;
     char* ident = copyLexeme(l);
-    if ((tidx = checkVarTable(localVarTable, ident)) >= 0) {
+    if (inStruct) {
+        ti = checkStructMemberType(structDefs, inStruct, ident);
+        if (ti.t == 0) {
+            typeError(l, "struct has no member", ident);
+        }
+    } else if ((tidx = checkVarTable(localVarTable, ident)) >= 0) {
         ti = localVarTable->types[tidx];
     } else if ((tidx = checkVarTable(globalVarTable, ident)) >= 0) {
         ti = globalVarTable->types[tidx];
@@ -344,8 +383,15 @@ ASTNode* parseIdentifier(lexer* l) {
     int arrAccess = 0;
 
     if (l->current.value == '[') {
+        if (!ti.isArray) {
+            typeError(l, ident, "is not an array");
+        }
         nextToken(l);
         idx = parseExpression(l);
+        typeInfo idxt = idx->type;
+        if (idxt.isArray || !(idxt.t == CHAR_TYPE_ID || idxt.t == INT_TYPE_ID)) {
+            typeError(l, "Can only index into array", "with type int");
+        }
         if (l->current.value != ']') {
             parserError(l, "Missing closing ]");
         }
@@ -391,19 +437,27 @@ ASTNode* parseIdentifier(lexer* l) {
     }
 
     if (l->current.value == '.') {
+        if (ti.t < 4) {
+            typeError(l, ident, "is not a struct");
+        }
         nextToken(l);
         if (l->current.value != IDEN_VAL) {
             parserError(l, "Expected an identifier");
         }
-        ASTNode* n = parseIdentifier(l);
-        node = createMemberAccessNode(n, ident);
+        ASTNode* n = parseIdentifier(l, ti.t);
+        typeInfo t = n->type;
+        if (ti.isConst) {
+            t.isConst = 1;
+        }
+        node = createMemberAccessNode(n, ident, t);
     } else {
         node = createVarNode(ident, ti);
     }
 
     if (arrAccess) {
         ASTNode* tmp = node;
-        node = createArrayAccessNode(tmp, idx);
+        ti.isArray = 0;
+        node = createArrayAccessNode(tmp, idx, ti);
     }
 
     return node;
@@ -442,11 +496,11 @@ ASTNode* parseExpression(lexer* l) {
             char* val = copyLexeme(l);
             typeInfo t;
             if (l->current.value == CHAR_LIT_VAL) {
-                t = createTypeInfo(CHAR_TYPE_ID, 0, 1);
+                t = createTypeInfo(CHAR_TYPE_ID, 0, 0);
             } else if (l->current.value == INT_LIT_VAL || l->current.value == HEX_VAL) {
-                t = createTypeInfo(INT_TYPE_ID, 0, 1);
+                t = createTypeInfo(INT_TYPE_ID, 0, 0);
             } else if (l->current.value == REAL_LIT_VAL) {
-                t = createTypeInfo(FLOAT_TYPE_ID, 0, 1);
+                t = createTypeInfo(FLOAT_TYPE_ID, 0, 0);
             } else {
                 t = createTypeInfo(CHAR_TYPE_ID, 1, 1);
             }
@@ -458,7 +512,7 @@ ASTNode* parseExpression(lexer* l) {
             if (!wasOp) {
                 parserError(l, "Expected operator");
             }
-            tmp = parseIdentifier(l);
+            tmp = parseIdentifier(l, 0);
             pushAstStack(aStack, tmp);
             wasOp = 0;
         } else if (l->current.value == '(') {
@@ -528,7 +582,7 @@ ASTNode* parseExpression(lexer* l) {
 
 void processOpStack(lexer* l, opStack* oStack, astStack* aStack) {
     operatorEntry opE = popOpStack(oStack);
-    typeInfo ti = {0, 0, 1};
+    typeInfo ti = {0, 0, 0};
     if (opE.operands == 1) {
         if (aStack->current < 0) {
             parserError(l, "Invalid expression");
@@ -574,7 +628,6 @@ void processOpStack(lexer* l, opStack* oStack, astStack* aStack) {
         if (ti.t == 0) {
             if (typecmp(n2->type, n3->type)) {
                 ti = n2->type;
-                ti.isConst = 1;
             } else {
                 typeError(l, "Invalid input type for", "expression");
             }
@@ -589,10 +642,10 @@ void processOpStack(lexer* l, opStack* oStack, astStack* aStack) {
         if (!typecmp(n1->type, n2->type)) {
             ti = widen(n1->type, n2->type);
             if (ti.t == 0 || n1->type.t < n2->type.t) {
-                typeError(l, "Invalid input type for", "expression");
+                typeError(l, "Invalid input type for assignment, expected", tList->names[n1->type.t]);
             }
         }
-        pushAstStack(aStack, createAssignmentNode(n1, n2));
+        pushAstStack(aStack, createAssignmentNode(n1, n2, n1->type));
     }
 }
 
@@ -633,6 +686,16 @@ typeInfo parseType(lexer*l) {
     return createTypeInfo(getTypeId(tList, typeName), 0, foundConst);
 }
 
+void checkAndConsumeChar(lexer* l, char c) {
+    if (l->current.value != c) {
+        char* s = malloc(11);
+        strcpy(s, "Expected _");
+        s[9] = c;
+        parserError(l, s);
+    }
+    nextToken(l);
+}
+
 void parserError(lexer* l, char* description) {
     fprintf(stderr, "Parser error in file %s line %d at text %s\n%s\n", l->filename, l->lineno, l->current.lexeme, description);
     fclose(l->infile);
@@ -649,12 +712,17 @@ void typeError(lexer* l, char* description, char* issue) {
     exit(1);
 }
 
-void checkAndConsumeChar(lexer* l, char c) {
-    if (l->current.value != c) {
-        char* s = malloc(11);
-        strcpy(s, "Expected _");
-        s[9] = c;
-        parserError(l, s);
+void writeType(lexer*l, ASTNode* node) {
+    fprintf(l->outfile, "File %s Line %d: expression has type ", l->filename, l->lineno);
+    if (node->type.isConst) {
+        fprintf(l->outfile, "const ");
     }
-    nextToken(l);
+    if (node->type.t > 3) {
+        fprintf(l->outfile, "struct ");
+    }
+    fprintf(l->outfile, "%s", tList->names[node->type.t]);
+    if (node->type.isArray) {
+        fprintf(l->outfile, "[]");
+    }
+    fprintf(l->outfile, "\n");
 }

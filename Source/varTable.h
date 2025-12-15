@@ -5,6 +5,7 @@
 
 #define VAR_TABLE_INIT_SIZE 16
 #define PROTO_TABLE_INIT_SIZE 16
+#define STRUCT_DEF_TABLE_INIT_SIZE 8
 
 typedef struct {
     char** idents;
@@ -28,11 +29,17 @@ typedef struct {
 } protoTable;
 
 typedef struct {
-    char* name;
+    int typeId;
     typeInfo* memberTypes;
     char** memberIdents;
     int memberCount;
 } structDef;
+
+typedef struct {
+    structDef* defs;
+    int size;
+    int maxSize;
+} structDefTable;
 
 varTable* createVarTable();
 int checkVarTable(varTable*, char* ident);
@@ -41,5 +48,8 @@ void clearVarTable(varTable*);
 protoTable* createProtoTable();
 int createProto(protoTable*, char* name, typeInfo returnType, typeInfo* paramTypes, int paramCount);
 int checkProtoTable(protoTable*, char* name);
+structDefTable* createStructDefTable();
+int createStructDef(structDefTable*, int typeId, typeInfo* memberTypes, char** memberIdents, int memberCount);
+typeInfo checkStructMemberType(structDefTable*, int structId, char* memberIdent);
 
 #endif

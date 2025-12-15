@@ -13,7 +13,6 @@ typedef enum {
     VAR_DEC,
     VAR_DEC_ASSIGN,
     VAR_DEC_ARRAY,
-    STRUCT_DEC,
     ASSIGNMENT,
     UNARY_OP,
     BINARY_OP,
@@ -50,8 +49,6 @@ typedef struct {
 } ASTMemberAccessNode;
 
 typedef struct {
-    char* type;
-    int constant;
     ASTNode** decList;
     int count;
 } ASTVarDecNode;
@@ -60,13 +57,6 @@ typedef struct {
     char* name;
     ASTNode* length;
 } ASTVarDecArrayNode;
-
-typedef struct {
-    char* name;
-    char** typeList;
-    ASTNode** varList;
-    int count;
-} ASTStructDecNode;
 
 typedef struct {
     char* name;
@@ -162,7 +152,6 @@ struct ASTNode {
         ASTMemberAccessNode memberAccess;
         ASTVarDecNode varDec;
         ASTVarDecArrayNode varDecArray;
-        ASTStructDecNode structDec;
         ASTVarDecAssignNode varDecAssign;
         ASTAssignNode assignment;
         ASTUnaryOpNode unaryOp;
@@ -184,13 +173,12 @@ struct ASTNode {
 
 ASTNode* createLiteralNode(char*, typeInfo);
 ASTNode* createVarNode(char*, typeInfo);
-ASTNode* createArrayAccessNode(ASTNode*, ASTNode*);
-ASTNode* createMemberAccessNode(ASTNode*, char*);
-ASTNode* createVarDecNode(char*, int, ASTNode**, int);
+ASTNode* createArrayAccessNode(ASTNode*, ASTNode*, typeInfo);
+ASTNode* createMemberAccessNode(ASTNode*, char*, typeInfo);
+ASTNode* createVarDecNode(ASTNode**, int);
 ASTNode* createVarDecArrayNode(char*, ASTNode*);
-ASTNode* createStructDecNode(char*, char**, ASTNode**, int);
 ASTNode* createVarDecAssignNode(char*, ASTNode*);
-ASTNode* createAssignmentNode(ASTNode*, ASTNode*);
+ASTNode* createAssignmentNode(ASTNode*, ASTNode*, typeInfo);
 ASTNode* createUnaryOpNode(int, ASTNode*, typeInfo);
 ASTNode* createBinaryOpNode(int, ASTNode*, ASTNode*, typeInfo);
 ASTNode* createTernaryOpNode(ASTNode*, ASTNode*, ASTNode*, typeInfo);

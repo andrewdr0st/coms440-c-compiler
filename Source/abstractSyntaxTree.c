@@ -23,24 +23,24 @@ ASTNode* createVarNode(char* name, typeInfo t) {
     return node;
 }
 
-ASTNode* createArrayAccessNode(ASTNode* array, ASTNode* index) {
+ASTNode* createArrayAccessNode(ASTNode* array, ASTNode* index, typeInfo t) {
     ASTNode* node = createNode(ARRAY_ACCESS);
     node->node.arrayAccess.array = array;
     node->node.arrayAccess.index = index;
+    node->type = t;
     return node;
 }
 
-ASTNode* createMemberAccessNode(ASTNode* object, char* member) {
+ASTNode* createMemberAccessNode(ASTNode* object, char* member, typeInfo t) {
     ASTNode* node = createNode(MEMBER_ACCESS);
     node->node.memberAccess.object = object;
     node->node.memberAccess.member = member;
+    node->type = t;
     return node;
 }
 
-ASTNode* createVarDecNode(char* type, int constant, ASTNode** decList, int count) {
+ASTNode* createVarDecNode(ASTNode** decList, int count) {
     ASTNode* node = createNode(VAR_DEC);
-    node->node.varDec.type = type;
-    node->node.varDec.constant = constant;
     node->node.varDec.decList = decList;
     node->node.varDec.count = count;
     return node;
@@ -53,15 +53,6 @@ ASTNode* createVarDecArrayNode(char* name, ASTNode* length) {
     return node;
 }
 
-ASTNode* createStructDecNode(char* name, char** typeList, ASTNode** varList, int count) {
-    ASTNode* node = createNode(STRUCT_DEC);
-    node->node.structDec.name = name;
-    node->node.structDec.typeList = typeList;
-    node->node.structDec.varList = varList;
-    node->node.structDec.count = count;
-    return node;
-}
-
 ASTNode* createVarDecAssignNode(char* name, ASTNode* value) {
     ASTNode* node = createNode(VAR_DEC_ASSIGN);
     node->node.varDecAssign.name = name;
@@ -69,10 +60,11 @@ ASTNode* createVarDecAssignNode(char* name, ASTNode* value) {
     return node;
 }
 
-ASTNode* createAssignmentNode(ASTNode* target, ASTNode* value) {
+ASTNode* createAssignmentNode(ASTNode* target, ASTNode* value, typeInfo t) {
     ASTNode* node = createNode(ASSIGNMENT);
     node->node.assignment.target = target;
     node->node.assignment.value = value;
+    node->type = t;
     return node;
 }
 
@@ -109,12 +101,12 @@ ASTNode* createFunctionDefNode(int protoId, ASTNode* body) {
     return node;
 }
 
-ASTNode* createFunctionCallNode(char* name, ASTNode** args, int argCount, typeInfo ti) {
+ASTNode* createFunctionCallNode(char* name, ASTNode** args, int argCount, typeInfo t) {
     ASTNode* node = createNode(FUNCTION_CALL);
     node->node.functionCall.name = name;
     node->node.functionCall.args = args;
     node->node.functionCall.argCount = argCount;
-    node->type = ti;
+    node->type = t;
     return node;
 }
 
@@ -206,20 +198,10 @@ void deleteNode(ASTNode* node) {
                 deleteNode(node->node.varDec.decList[i]);
             }
             free(node->node.varDec.decList);
-            free(node->node.varDec.type);
             break;
         case VAR_DEC_ARRAY:
             free(node->node.varDecArray.name);
             deleteNode(node->node.varDecArray.length);
-            break;
-        case STRUCT_DEC:
-            for (int i = 0; i < node->node.structDec.count; i++) {
-                deleteNode(node->node.structDec.varList[i]);
-                free(node->node.structDec.typeList[i]);
-            }
-            free(node->node.structDec.name);
-            free(node->node.structDec.typeList);
-            free(node->node.structDec.varList);
             break;
         case VAR_DEC_ASSIGN:
             deleteNode(node->node.varDecAssign.value);

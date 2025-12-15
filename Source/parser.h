@@ -8,7 +8,7 @@
 #include "types.h"
 
 ASTNode* parse(lexer*);
-ASTNode* parseIdentifier(lexer*);
+ASTNode* parseIdentifier(lexer*, int inStruct);
 ASTNode* parseExpression(lexer*);
 ASTNode* parseStatement(lexer*);
 ASTNode* parseStatementBlock(lexer*);
@@ -20,5 +20,6 @@ typeInfo parseType(lexer*);
 void checkAndConsumeChar(lexer*, char);
 void parserError(lexer*, char* description);
 void typeError(lexer*, char* description, char* issue);
+void writeType(lexer*, ASTNode*);
 
 #endif

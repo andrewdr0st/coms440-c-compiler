@@ -91,7 +91,7 @@ int checkInputType(int expected, typeInfo in) {
 }
 
 typeInfo widen(typeInfo t1, typeInfo t2) {
-    typeInfo t = {0, 0, 1};
+    typeInfo t = {0, 0, 0};
     if (!(t1.t == CHAR_TYPE_ID || t1.t == INT_TYPE_ID || t1.t == FLOAT_TYPE_ID) || t1.isArray) {
         return t;
     }
@@ -104,4 +104,31 @@ typeInfo widen(typeInfo t1, typeInfo t2) {
         t.t = t2.t;
     }
     return t;
+}
+
+strStack* createStrStack() {
+    strStack* st = malloc(sizeof(strStack));
+    st->size = 0;
+    st->maxSize = TYPE_LIST_INIT_LENGTH;
+    st->stack = malloc(sizeof(char*) * st->maxSize);
+    return st;
+}
+
+void pushStrStack(strStack* st, char* s) {
+    if (st->size >= st->maxSize) {
+        st->maxSize *= 2;
+        st->stack = realloc(st->stack, sizeof(char*) * st->maxSize);
+    }
+    st->stack[st->size++] = s;
+}
+
+char** convertStrStackToList(strStack* st) {
+    if (st->size == 0) {
+        free(st);
+        return NULL;
+    }
+    st->stack = realloc(st->stack, sizeof(char*) * st->size);
+    char** list = st->stack;
+    free(st);
+    return list;
 }

@@ -4,6 +4,7 @@ mycc
 *.lexer
 *.parser
 *.types
+*.j
 .vscode
 test.c
 test.txt

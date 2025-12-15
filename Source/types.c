@@ -132,3 +132,24 @@ char** convertStrStackToList(strStack* st) {
     free(st);
     return list;
 }
+
+char* typeToJVM(typeInfo ti) {
+    if (ti.isArray) {
+        if (ti.t == CHAR_TYPE_ID) {
+            return "[C";
+        } else if (ti.t == INT_TYPE_ID) {
+            return "[I";
+        } else if (ti.t == FLOAT_TYPE_ID) {
+            return "[F";
+        }
+    } else {
+        if (ti.t == CHAR_TYPE_ID) {
+            return "C";
+        } else if (ti.t == INT_TYPE_ID) {
+            return "I";
+        } else if (ti.t == FLOAT_TYPE_ID) {
+            return "F";
+        }
+    }
+    return "V";
+}

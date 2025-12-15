@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "lexer.h"
 #include "parser.h"
+#include "codeGen.h"
 
 #define VERSION_RELEASE "Version 0.5, released 17 December, 2025"
 
@@ -37,7 +38,8 @@ int main(int argc, char* argv[]) {
         } else if (mode == 5) {
             initBitsets();
             lxr = createLexer(argv[2], 1);
-            ASTNode* syntaxtTree = parse(lxr);
+            programInfo prog = parse(lxr);
+            generateCode(prog, lxr->outfile, lxr->outfilename);
             destroyLexer(lxr);
             destroyBitsets();
         }

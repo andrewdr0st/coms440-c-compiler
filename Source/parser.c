@@ -5,6 +5,7 @@
 #include "operators.h"
 #include "types.h"
 #include "varTable.h"
+#include "codeGen.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,7 +17,7 @@ protoTable* functionProtos;
 structDefTable* structDefs;
 int currentFunc = 0;
 
-ASTNode* parse(lexer* l) {
+programInfo parse(lexer* l) {
     tList = createTypeList();
     globalVarTable = createVarTable();
     localVarTable = createVarTable();
@@ -31,8 +32,8 @@ ASTNode* parse(lexer* l) {
         count++;
     }
     ASTNode* ast = createProgramNode(convertAstStackToArray(stack), count);
-    //printAST(ast, 0);
-    return ast;
+    programInfo prog = {ast, globalVarTable};
+    return prog;
 }
 
 ASTNode* parseFunction(lexer* l) {
@@ -170,7 +171,7 @@ ASTNode* parseFunction(lexer* l) {
             checkAndConsumeChar(l, '}');
             ASTNode* body = createStatementBlockNode(convertAstStackToArray(stack), count);
             node = createFunctionDefNode(existingFun, body);
-            functionProtos->protos[existingFun].defined = 1;
+            functionProtos->protos[existingFun].defined = l->lineno;
         } else {
             checkAndConsumeChar(l, ';');
         }
@@ -328,7 +329,6 @@ ASTNode* parseStatement(lexer* l) {
         node = createDoWhileLoopNode(exprNode, sBlockNode);
     } else {
         node = parseExpression(l);
-        writeType(l, node);
         checkAndConsumeChar(l, ';');
     }
 

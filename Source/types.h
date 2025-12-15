@@ -48,5 +48,6 @@ typeInfo widen(typeInfo t1, typeInfo t2);
 strStack* createStrStack();
 void pushStrStack(strStack*, char*);
 char** convertStrStackToList(strStack*);
+char* typeToJVM(typeInfo);
 
 #endif

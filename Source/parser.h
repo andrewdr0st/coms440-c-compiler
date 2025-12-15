@@ -6,8 +6,9 @@
 #include "operators.h"
 #include "astStack.h"
 #include "types.h"
+#include "codeGen.h"
 
-ASTNode* parse(lexer*);
+programInfo parse(lexer*);
 ASTNode* parseIdentifier(lexer*, int inStruct);
 ASTNode* parseExpression(lexer*);
 ASTNode* parseStatement(lexer*);

@@ -413,8 +413,12 @@ ASTNode* parseIdentifier(lexer* l, int inStruct) {
                 typeError(l, "Incorrect number of arguments for function", ident);
             }
             if (!typecmp(fp.paramTypes[argCount], argNode->type)) {
-                typeError(l, "Incorrect type for argument of", ident);
+                typeInfo w = widen(fp.paramTypes[argCount], argNode->type);
+                if (w.t == 0 || fp.paramTypes[argCount].t < argNode->type.t) {
+                    typeError(l, "Incorrect type for argument of", ident);
+                }
             }
+            argCount++;
             pushAstStack(aStack, argNode);
             if (l->current.value == ')') {
                 break;

@@ -40,7 +40,7 @@ protoTable* createProtoTable() {
     protoTable* pt = malloc(sizeof(protoTable));
     pt->maxSize = PROTO_TABLE_INIT_SIZE;
     pt->size = 0;
-    pt->protos = malloc(sizeof(fproto) * pt->size);
+    pt->protos = malloc(sizeof(fproto) * pt->maxSize);
     return pt;
 }
 
@@ -74,7 +74,7 @@ structDefTable* createStructDefTable() {
     structDefTable* st = malloc(sizeof(structDefTable));
     st->maxSize = STRUCT_DEF_TABLE_INIT_SIZE;
     st->size = 0;
-    st->defs = malloc(sizeof(structDef) * st->size);
+    st->defs = malloc(sizeof(structDef) * st->maxSize);
     return st;
 }
 

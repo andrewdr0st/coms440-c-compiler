@@ -3,7 +3,7 @@
 #include "lexer.h"
 #include "parser.h"
 
-#define VERSION_RELEASE "Version 0.4, released 5 December, 2025"
+#define VERSION_RELEASE "Version 0.5, released 17 December, 2025"
 
 lexer* lxr;
 
@@ -11,7 +11,7 @@ int main(int argc, char* argv[]) {
     int fail = 1;
     if (argc > 1 && argv[1][0] == '-') {
 	    int mode = atoi(argv[1] + 1);
-        if (mode > 0 && mode < 5) fail = 0;
+        if (mode > 0 && mode < 6) fail = 0;
         if (mode > 1 && argc < 3) {
             fprintf(stderr, "An input file must be provided\n");
             return 1;
@@ -32,6 +32,12 @@ int main(int argc, char* argv[]) {
             initBitsets();
             lxr = createLexer(argv[2], 1);
             parse(lxr);
+            destroyLexer(lxr);
+            destroyBitsets();
+        } else if (mode == 5) {
+            initBitsets();
+            lxr = createLexer(argv[2], 1);
+            ASTNode* syntaxtTree = parse(lxr);
             destroyLexer(lxr);
             destroyBitsets();
         }

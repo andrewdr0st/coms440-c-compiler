@@ -23,6 +23,7 @@ ASTNode* parse(lexer* l) {
     functionProtos = createProtoTable();
     structDefs = createStructDefTable();
     astStack* stack = createAstStack();
+    createLibProtos(functionProtos);
     int count = 0;
     nextToken(l);
     while (!l->finished) {

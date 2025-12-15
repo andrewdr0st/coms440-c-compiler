@@ -70,6 +70,28 @@ int checkProtoTable(protoTable* pt, char* name) {
     return -1;
 }
 
+void createLibProtos(protoTable* pt) {
+    typeInfo voidReturn = {VOID_TYPE_ID, 0, 0};
+    typeInfo intReturn = {INT_TYPE_ID, 0, 0};
+    typeInfo floatReturn = {FLOAT_TYPE_ID, 0, 0};
+    typeInfo strType = {CHAR_TYPE_ID, 1, 1};
+    createProto(pt, "getchar", intReturn, NULL, 0);
+    typeInfo* putcharParam = malloc(sizeof(typeInfo));
+    putcharParam[0] = intReturn;
+    createProto(pt, "putchar", intReturn, putcharParam, 1);
+    createProto(pt, "getint", intReturn, NULL, 0);
+    typeInfo* putintParam = malloc(sizeof(typeInfo));
+    putintParam[0] = intReturn;
+    createProto(pt, "putint", voidReturn, putintParam, 1);
+    createProto(pt, "getfloat", floatReturn, NULL, 0);
+    typeInfo* putfltParam = malloc(sizeof(typeInfo));
+    putfltParam[0] = floatReturn;
+    createProto(pt, "putfloat", voidReturn, putfltParam, 1);
+    typeInfo* putstrParam = malloc(sizeof(typeInfo));
+    putstrParam[0] = strType;
+    createProto(pt, "putstring", voidReturn, putstrParam, 1);
+}
+
 structDefTable* createStructDefTable() {
     structDefTable* st = malloc(sizeof(structDefTable));
     st->maxSize = STRUCT_DEF_TABLE_INIT_SIZE;

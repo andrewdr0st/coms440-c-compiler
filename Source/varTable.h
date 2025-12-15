@@ -48,6 +48,7 @@ void clearVarTable(varTable*);
 protoTable* createProtoTable();
 int createProto(protoTable*, char* name, typeInfo returnType, typeInfo* paramTypes, int paramCount);
 int checkProtoTable(protoTable*, char* name);
+void createLibProtos(protoTable*);
 structDefTable* createStructDefTable();
 int createStructDef(structDefTable*, int typeId, typeInfo* memberTypes, char** memberIdents, int memberCount);
 typeInfo checkStructMemberType(structDefTable*, int structId, char* memberIdent);

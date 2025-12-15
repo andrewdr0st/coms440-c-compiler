@@ -58,7 +58,7 @@ opStack* createOpStack() {
     opStack* stack = malloc(sizeof(opStack));
     stack->size = INIT_OP_STACK_SIZE;
     stack->current = -1;
-    stack->entries = malloc(sizeof(opStack) * INIT_OP_STACK_SIZE);
+    stack->entries = malloc(sizeof(operatorEntry) * INIT_OP_STACK_SIZE);
     return stack;
 }
 

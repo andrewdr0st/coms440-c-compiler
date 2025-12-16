@@ -2,6 +2,7 @@
 #define ABSTRACT_SYNTAX_TREE_H
 
 #include "types.h"
+#include "varTable.h"
 
 typedef struct ASTNode ASTNode;
 
@@ -91,7 +92,7 @@ typedef struct {
 } ASTFunctionDefNode;
 
 typedef struct {
-    char* name;
+    fproto* proto;
     ASTNode** args;
     int argCount;
 } ASTFunctionCallNode;
@@ -183,7 +184,7 @@ ASTNode* createUnaryOpNode(int, ASTNode*, typeInfo);
 ASTNode* createBinaryOpNode(int, ASTNode*, ASTNode*, typeInfo);
 ASTNode* createTernaryOpNode(ASTNode*, ASTNode*, ASTNode*, typeInfo);
 ASTNode* createFunctionDefNode(int, ASTNode*);
-ASTNode* createFunctionCallNode(char*, ASTNode**, int, typeInfo);
+ASTNode* createFunctionCallNode(fproto*, ASTNode**, int, typeInfo);
 ASTNode* createStatementBlockNode(ASTNode**, int);
 ASTNode* createIfNode(ASTNode*, ASTNode*);
 ASTNode* createIfElseNode(ASTNode*, ASTNode*, ASTNode*);

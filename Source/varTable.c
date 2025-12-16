@@ -9,6 +9,7 @@ varTable* createVarTable() {
     vt->size = 0;
     vt->idents = malloc(sizeof(char*) * vt->maxSize);
     vt->types = malloc(sizeof(typeInfo) * vt->maxSize);
+    vt->vStart = 0;
     return vt;
 }
 

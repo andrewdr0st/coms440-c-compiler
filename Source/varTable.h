@@ -12,6 +12,7 @@ typedef struct {
     typeInfo* types;
     int size;
     int maxSize;
+    int vStart;
 } varTable;
 
 typedef struct {

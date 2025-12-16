@@ -16,6 +16,8 @@ void writeFunction(ASTNode* func);
 void writeSignature(fproto proto);
 void writeExpr(ASTNode* expr);
 void writeLiteral(ASTNode* lit);
+void writeVariable(ASTNode* var, int store);
+void writeFunctionCall(ASTNode* call);
 void codeGenError(fproto, char* description);
 
 #endif

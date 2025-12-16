@@ -146,6 +146,7 @@ ASTNode* parseFunction(lexer* l) {
         } else if (functionProtos->protos[existingFun].paramCount != count) {
             typeError(l, "Parameter count mismatch in function declaration", ident);
         }
+        localVarTable->vStart = count;
         if (l->current.value == '{') {
             if (functionProtos->protos[existingFun].defined) {
                 typeError(l, "Redefinition of function", ident);
@@ -439,7 +440,7 @@ ASTNode* parseIdentifier(lexer* l, int inStruct) {
         if (argCount != fp.paramCount) {
             typeError(l, "Incorrect number of arguments for function", ident);
         }
-        node = createFunctionCallNode(ident, args, argCount, ti);
+        node = createFunctionCallNode(&fp, args, argCount, ti);
         return node;
     }
 

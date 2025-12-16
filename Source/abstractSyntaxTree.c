@@ -1,5 +1,6 @@
 #include "abstractSyntaxTree.h"
 #include "types.h"
+#include "varTable.h"
 #include <stdlib.h>
 #include <stdio.h>
 
@@ -101,9 +102,9 @@ ASTNode* createFunctionDefNode(int protoId, ASTNode* body) {
     return node;
 }
 
-ASTNode* createFunctionCallNode(char* name, ASTNode** args, int argCount, typeInfo t) {
+ASTNode* createFunctionCallNode(fproto* proto, ASTNode** args, int argCount, typeInfo t) {
     ASTNode* node = createNode(FUNCTION_CALL);
-    node->node.functionCall.name = name;
+    node->node.functionCall.proto = proto;
     node->node.functionCall.args = args;
     node->node.functionCall.argCount = argCount;
     node->type = t;
@@ -227,7 +228,6 @@ void deleteNode(ASTNode* node) {
             deleteNode(node->node.functionDef.body);
             break;
         case FUNCTION_CALL:
-            free(node->node.functionCall.name);
             for (int i = 0; i < node->node.functionCall.argCount; i++) {
                 deleteNode(node->node.functionCall.args[i]);
             }
@@ -339,7 +339,7 @@ void printAST(ASTNode* node, int depth) {
             printAST(node->node.functionDef.body, depth + 1);
             break;
         case FUNCTION_CALL:
-            printf("Function Call: %s()\n", node->node.functionCall.name);
+            printf("Function Call: %s()\n", node->node.functionCall.proto->name);
             for (int i = 0; i < node->node.functionCall.argCount; i++) {
                 printAST(node->node.functionCall.args[i], depth + 1);
             }

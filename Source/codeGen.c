@@ -12,6 +12,7 @@ programInfo program;
 FILE* outfile;
 char* outfilename;
 char* filename;
+varTable* localTable;
 
 void generateCode(programInfo p, FILE* o, char* name) {
     program = p;
@@ -47,7 +48,8 @@ void generateCode(programInfo p, FILE* o, char* name) {
 
 void writeFunction(ASTNode* func) {
     fproto proto = program.protos->protos[func->node.functionDef.protoId];
-    int localCount = proto.locals->size - proto.paramCount;
+    localTable = proto.locals;
+    int localCount = localTable->size - proto.paramCount;
     fprintf(outfile, ".method public static %s : ", proto.name);
     writeSignature(proto);
     fprintf(outfile, ".code stack %d locals %d\n", STACK_COUNT, localCount);
@@ -87,6 +89,10 @@ void writeSignature(fproto proto) {
 void writeExpr(ASTNode* expr) {
     if (expr->nodeType == LITERAL) {
         writeLiteral(expr);
+    } else if (expr->nodeType == VAR) {
+        writeVariable(expr, 0);
+    } else if (expr->nodeType == FUNCTION_CALL) {
+
     }
 }
 
@@ -108,6 +114,39 @@ void writeLiteral(ASTNode* lit) {
             fprintf(outfile, "\tfconst_%c\n", *str);
         }
     }
+}
+
+void writeVariable(ASTNode* var, int store) {
+    char* str = var->node.var.name;
+    int idx;
+    typeInfo varType;
+    if ((idx = checkVarTable(localTable, str)) >= 0) {
+        varType = localTable->types[idx];
+        int localIdx = idx - localTable->vStart;
+        char c = 'i';
+        if (varType.isArray) {
+            c = 'a';
+        } else if (varType.t == FLOAT_TYPE_ID) {
+            c = 'f';
+        }
+        char* loadstore = store ? "store" : "load";
+        fprintf(outfile, "\t%c%s_%d\n", c, loadstore, localIdx);
+    } else {
+        idx = checkVarTable(program.variables, str);
+        varType = program.variables->types[idx];
+        char* getset = store ? "set" : "get";
+        fprintf(outfile, "\t%sstatic Field %s %s %s\n", getset, filename, str, typeToJVM(varType));
+    }
+}
+
+void writeFunctionCall(ASTNode* call) {
+    fproto proto = *call->node.functionCall.proto;
+    for (int i = 0; i < call->node.functionCall.argCount; i++) {
+        ASTNode* argExpr = call->node.functionCall.args[i];
+        writeExpr(argExpr);
+    }
+    fprintf(outfile, "\tinvokestatic Method %s %s ", filename, proto.name);
+    writeSignature(proto);
 }
 
 void codeGenError(fproto f, char* description) {

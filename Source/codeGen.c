@@ -98,6 +98,10 @@ void writeExpr(ASTNode* expr) {
         writeVariable(expr, 0);
     } else if (expr->nodeType == FUNCTION_CALL) {
         writeFunctionCall(expr);
+    } else if (expr->nodeType == UNARY_OP) {
+
+    } else if (expr->nodeType == BINARY_OP) {
+        writeBinOp(expr);
     }
 }
 
@@ -148,9 +152,37 @@ void writeFunctionCall(ASTNode* call) {
     for (int i = 0; i < call->node.functionCall.argCount; i++) {
         ASTNode* argExpr = call->node.functionCall.args[i];
         writeExpr(argExpr);
+        if (argExpr->type.isArray && argExpr->type.t == CHAR_TYPE_ID) {
+            fprintf(outfile, "\tinvokestatic Method lib440 java2c (Ljava/lang/String;) [C\n");
+        }
     }
-    fprintf(outfile, "\tinvokestatic Method %s %s ", filename, proto.name);
+    char* name = proto.defined ? filename : "lib440";
+    fprintf(outfile, "\tinvokestatic Method %s %s ", name, proto.name);
     writeSignature(proto);
+}
+
+void writeUnaryOp(ASTNode* opNode) {
+    
+}
+
+void writeBinOp(ASTNode* opNode) {
+    char c = opNode->type.t == FLOAT_TYPE_ID ? 'f' : 'i';
+    char* str;
+    int op = opNode->node.binaryOp.op;
+    writeExpr(opNode->node.binaryOp.left);
+    writeExpr(opNode->node.binaryOp.right);
+    if (op == '+') {
+        str = "add";
+    } else if (op == '-') {
+        str = "sub";
+    } else if (op == '*') {
+        str = "mul";
+    } else if (op == '/') {
+        str = "div";
+    } else {
+        str = "rem";
+    }
+    fprintf(outfile, "\t%c%s\n", c, str);
 }
 
 void codeGenError(fproto f, char* description) {

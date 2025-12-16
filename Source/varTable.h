@@ -20,6 +20,7 @@ typedef struct {
     typeInfo* paramTypes;
     int paramCount;
     int defined;
+    varTable* locals;
 } fproto;
 
 typedef struct {

@@ -8,8 +8,11 @@
 typedef struct {
     ASTNode* ast;
     varTable* variables;
+    protoTable* protos;
 } programInfo;
 
 void generateCode(programInfo, FILE* outfile, char* name);
+void writeFunction(ASTNode* func);
+void writeSignature(fproto proto);
 
 #endif

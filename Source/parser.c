@@ -32,7 +32,7 @@ programInfo parse(lexer* l) {
         count++;
     }
     ASTNode* ast = createProgramNode(convertAstStackToArray(stack), count);
-    programInfo prog = {ast, globalVarTable};
+    programInfo prog = {ast, globalVarTable, functionProtos};
     return prog;
 }
 
@@ -172,10 +172,12 @@ ASTNode* parseFunction(lexer* l) {
             ASTNode* body = createStatementBlockNode(convertAstStackToArray(stack), count);
             node = createFunctionDefNode(existingFun, body);
             functionProtos->protos[existingFun].defined = l->lineno;
+            functionProtos->protos[existingFun].locals = localVarTable;
+            localVarTable = createVarTable();
         } else {
             checkAndConsumeChar(l, ';');
+            clearVarTable(localVarTable);
         }
-        clearVarTable(localVarTable);
     } else {
         node = parseVarDec(l, ti, ident, 0);
     }
@@ -411,6 +413,7 @@ ASTNode* parseIdentifier(lexer* l, int inStruct) {
         while(fval != ')') {
             ASTNode* argNode = parseExpression(l);
             if (argCount >= fp.paramCount) {
+                printf("%s %d\n", fp.name, fp.paramCount);
                 typeError(l, "Incorrect number of arguments for function", ident);
             }
             if (!typecmp(fp.paramTypes[argCount], argNode->type)) {

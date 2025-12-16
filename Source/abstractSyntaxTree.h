@@ -92,7 +92,7 @@ typedef struct {
 } ASTFunctionDefNode;
 
 typedef struct {
-    fproto* proto;
+    int protoId;
     ASTNode** args;
     int argCount;
 } ASTFunctionCallNode;
@@ -184,7 +184,7 @@ ASTNode* createUnaryOpNode(int, ASTNode*, typeInfo);
 ASTNode* createBinaryOpNode(int, ASTNode*, ASTNode*, typeInfo);
 ASTNode* createTernaryOpNode(ASTNode*, ASTNode*, ASTNode*, typeInfo);
 ASTNode* createFunctionDefNode(int, ASTNode*);
-ASTNode* createFunctionCallNode(fproto*, ASTNode**, int, typeInfo);
+ASTNode* createFunctionCallNode(int, ASTNode**, int, typeInfo);
 ASTNode* createStatementBlockNode(ASTNode**, int);
 ASTNode* createIfNode(ASTNode*, ASTNode*);
 ASTNode* createIfElseNode(ASTNode*, ASTNode*, ASTNode*);

@@ -439,7 +439,7 @@ ASTNode* parseIdentifier(lexer* l, int inStruct) {
         if (argCount != fp.paramCount) {
             typeError(l, "Incorrect number of arguments for function", ident);
         }
-        node = createFunctionCallNode(&fp, args, argCount, ti);
+        node = createFunctionCallNode(tidx, args, argCount, ti);
         return node;
     }
 

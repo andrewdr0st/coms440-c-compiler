@@ -144,7 +144,7 @@ void writeVariable(ASTNode* var, int store) {
 }
 
 void writeFunctionCall(ASTNode* call) {
-    fproto proto = *call->node.functionCall.proto;
+    fproto proto = program.protos->protos[call->node.functionCall.protoId];
     for (int i = 0; i < call->node.functionCall.argCount; i++) {
         ASTNode* argExpr = call->node.functionCall.args[i];
         writeExpr(argExpr);

@@ -102,9 +102,9 @@ ASTNode* createFunctionDefNode(int protoId, ASTNode* body) {
     return node;
 }
 
-ASTNode* createFunctionCallNode(fproto* proto, ASTNode** args, int argCount, typeInfo t) {
+ASTNode* createFunctionCallNode(int protoId, ASTNode** args, int argCount, typeInfo t) {
     ASTNode* node = createNode(FUNCTION_CALL);
-    node->node.functionCall.proto = proto;
+    node->node.functionCall.protoId = protoId;
     node->node.functionCall.args = args;
     node->node.functionCall.argCount = argCount;
     node->type = t;
@@ -339,7 +339,7 @@ void printAST(ASTNode* node, int depth) {
             printAST(node->node.functionDef.body, depth + 1);
             break;
         case FUNCTION_CALL:
-            printf("Function Call: %s()\n", node->node.functionCall.proto->name);
+            printf("Function Call: %d()\n", node->node.functionCall.protoId);
             for (int i = 0; i < node->node.functionCall.argCount; i++) {
                 printAST(node->node.functionCall.args[i], depth + 1);
             }

@@ -58,7 +58,9 @@ void writeFunction(ASTNode* func) {
     int foundReturn = 0;
     for (int i = 0; i < body->node.statementBlock.count; i++) {
         ASTNode* statement = body->node.statementBlock.statements[i];
-        if (statement->nodeType == RETURN) {
+        if (!statement) {
+            continue;
+        } else if (statement->nodeType == RETURN) {
             writeExpr(statement->node.returnStatement.value);
             fprintf(outfile, "\treturn\n");
             foundReturn = 1;

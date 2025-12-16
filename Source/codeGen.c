@@ -4,16 +4,20 @@
 #include "varTable.h"
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 
-#define STACK_COUNT 4
+#define STACK_COUNT 16
 
 programInfo program;
 FILE* outfile;
+char* outfilename;
 char* filename;
 
 void generateCode(programInfo p, FILE* o, char* name) {
     program = p;
     outfile = o;
+    outfilename = name;
+    name = strdup(name);
     char* dot = strrchr(name, '.');
     if (dot) *dot = '\0';
     filename = name;
@@ -38,6 +42,7 @@ void generateCode(programInfo p, FILE* o, char* name) {
     fprintf(outfile, ".method public static main : ([Ljava/lang/String;)V\n.code stack 1 locals 1\n");
     fprintf(outfile, "invokestatic Method %s main ()I\n", filename);
     fprintf(outfile, "invokestatic Method java/lang/System exit (I)V\nreturn\n.end code\n.end method\n");
+    free(name);
 }
 
 void writeFunction(ASTNode* func) {
@@ -45,10 +50,30 @@ void writeFunction(ASTNode* func) {
     int localCount = proto.locals->size - proto.paramCount;
     fprintf(outfile, ".method public static %s : ", proto.name);
     writeSignature(proto);
-    fprintf(outfile, "\t.code stack %d locals %d\n", STACK_COUNT, localCount);
+    fprintf(outfile, ".code stack %d locals %d\n", STACK_COUNT, localCount);
 
+    ASTNode* body = func->node.functionDef.body;
+    int foundReturn = 0;
+    for (int i = 0; i < body->node.statementBlock.count; i++) {
+        ASTNode* statement = body->node.statementBlock.statements[i];
+        if (statement->nodeType == RETURN) {
+            writeExpr(statement->node.returnStatement.value);
+            fprintf(outfile, "\treturn\n");
+            foundReturn = 1;
+            break;
+        } else {
+            writeExpr(statement);
+        }
+    }
+    if (!foundReturn) {
+        if (proto.returnType.t == 0) {
+            fprintf(outfile, "\treturn\n");
+        } else {
+            codeGenError(proto, "is missing return statement");
+        }
+    }
 
-    fprintf(outfile, "\t.end code\n.end method\n\n");
+    fprintf(outfile, ".end code\n.end method\n\n");
 }
 
 void writeSignature(fproto proto) {
@@ -57,4 +82,37 @@ void writeSignature(fproto proto) {
         fprintf(outfile, typeToJVM(proto.paramTypes[i]));
     }
     fprintf(outfile, ")%s\n", typeToJVM(proto.returnType));
+}
+
+void writeExpr(ASTNode* expr) {
+    if (expr->nodeType == LITERAL) {
+        writeLiteral(expr);
+    }
+}
+
+void writeLiteral(ASTNode* lit) {
+    char* str = lit->node.literal.value;
+    if (lit->type.isArray) {
+        if (lit->type.t == CHAR_TYPE_ID) {
+            fprintf(outfile, "\tldc %s\n", str);
+        }
+    } else {
+        if (lit->type.t == CHAR_TYPE_ID || lit->type.t == INT_TYPE_ID) {
+            int val = atoi(str);
+            if (val >= 0 && val <= 5) {
+                fprintf(outfile, "\ticonst_%s\n", str);
+            } else {
+                fprintf(outfile, "\tbipush %s\n", str);
+            }
+        } else if (lit->type.t == FLOAT_TYPE_ID) {
+            fprintf(outfile, "\tfconst_%c\n", *str);
+        }
+    }
+}
+
+void codeGenError(fproto f, char* description) {
+    fprintf(stderr, "Code generation error in file %s.c at line %d\n%s %s\n", filename, f.defined, f.name, description);
+    fclose(outfile);
+    remove(outfilename);
+    exit(1);
 }

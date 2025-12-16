@@ -51,6 +51,7 @@ int createProto(protoTable* pt, char* name, typeInfo returnType, typeInfo* param
     p.paramTypes = paramTypes;
     p.paramCount = paramCount;
     p.defined = 0;
+    p.locals = NULL;
     int pos = pt->size;
     if (pt->size >= pt->maxSize) {
         pt->maxSize *= 2;

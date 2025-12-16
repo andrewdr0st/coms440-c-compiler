@@ -413,7 +413,6 @@ ASTNode* parseIdentifier(lexer* l, int inStruct) {
         while(fval != ')') {
             ASTNode* argNode = parseExpression(l);
             if (argCount >= fp.paramCount) {
-                printf("%s %d\n", fp.name, fp.paramCount);
                 typeError(l, "Incorrect number of arguments for function", ident);
             }
             if (!typecmp(fp.paramTypes[argCount], argNode->type)) {

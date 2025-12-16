@@ -146,7 +146,6 @@ ASTNode* parseFunction(lexer* l) {
         } else if (functionProtos->protos[existingFun].paramCount != count) {
             typeError(l, "Parameter count mismatch in function declaration", ident);
         }
-        localVarTable->vStart = count;
         if (l->current.value == '{') {
             if (functionProtos->protos[existingFun].defined) {
                 typeError(l, "Redefinition of function", ident);

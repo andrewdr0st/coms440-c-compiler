@@ -32,7 +32,9 @@ void generateCode(programInfo p, FILE* o, char* name) {
 
     for (int i = 0; i < program.ast->node.program.count; i++) {
         ASTNode* node = program.ast->node.program.nodes[i];
-        if (node->nodeType == FUNCTION_DEF) {
+        if (!node) {
+            continue;
+        } if (node->nodeType == FUNCTION_DEF) {
             writeFunction(node);
         }
     }
@@ -49,10 +51,9 @@ void generateCode(programInfo p, FILE* o, char* name) {
 void writeFunction(ASTNode* func) {
     fproto proto = program.protos->protos[func->node.functionDef.protoId];
     localTable = proto.locals;
-    int localCount = localTable->size - proto.paramCount;
     fprintf(outfile, ".method public static %s : ", proto.name);
     writeSignature(proto);
-    fprintf(outfile, ".code stack %d locals %d\n", STACK_COUNT, localCount);
+    fprintf(outfile, ".code stack %d locals %d\n", STACK_COUNT, localTable->size);
 
     ASTNode* body = func->node.functionDef.body;
     int foundReturn = 0;
@@ -94,7 +95,7 @@ void writeExpr(ASTNode* expr) {
     } else if (expr->nodeType == VAR) {
         writeVariable(expr, 0);
     } else if (expr->nodeType == FUNCTION_CALL) {
-
+        writeFunctionCall(expr);
     }
 }
 
@@ -124,7 +125,6 @@ void writeVariable(ASTNode* var, int store) {
     typeInfo varType;
     if ((idx = checkVarTable(localTable, str)) >= 0) {
         varType = localTable->types[idx];
-        int localIdx = idx - localTable->vStart;
         char c = 'i';
         if (varType.isArray) {
             c = 'a';
@@ -132,7 +132,7 @@ void writeVariable(ASTNode* var, int store) {
             c = 'f';
         }
         char* loadstore = store ? "store" : "load";
-        fprintf(outfile, "\t%c%s_%d\n", c, loadstore, localIdx);
+        fprintf(outfile, "\t%c%s_%d\n", c, loadstore, idx);
     } else {
         idx = checkVarTable(program.variables, str);
         varType = program.variables->types[idx];

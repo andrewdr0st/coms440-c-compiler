@@ -90,7 +90,9 @@ void writeSignature(fproto proto) {
 }
 
 void writeExpr(ASTNode* expr) {
-    if (expr->nodeType == LITERAL) {
+    if (!expr) {
+        return;
+    } else if (expr->nodeType == LITERAL) {
         writeLiteral(expr);
     } else if (expr->nodeType == VAR) {
         writeVariable(expr, 0);

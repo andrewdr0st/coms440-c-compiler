@@ -162,19 +162,17 @@ void writeLiteral(ASTNode* lit) {
         }
     } else {
         if (lit->type.t == CHAR_TYPE_ID || lit->type.t == INT_TYPE_ID) {
-            int val = atoi(str);
+            int val = lit->type.t == CHAR_TYPE_ID ? str[0] : atoi(str);
             if (val >= 0 && val <= 5) {
                 fprintf(outfile, "\ticonst_%d\n", val);
-            } else {
+            } else if (val >= -128 && val <= 127) {
                 fprintf(outfile, "\tbipush %s\n", str);
+            } else {
+                fprintf(outfile, "\tldc %s\n", str);
             }
         } else if (lit->type.t == FLOAT_TYPE_ID) {
             float val = atof(str);
-            if (val < 3.0) {
-                fprintf(outfile, "\tfconst_%c\n", *str);
-            } else {
-                fprintf(outfile, "\tldc %ff\n", val);
-            }
+            fprintf(outfile, "\tldc %ff\n", val);
         }
     }
 }

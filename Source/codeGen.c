@@ -15,6 +15,8 @@ char* outfilename;
 char* filename;
 varTable* localTable;
 int curLabel;
+int loopStartLabel;
+int loopEndLabel;
 
 void generateCode(programInfo p, FILE* o, char* name) {
     program = p;
@@ -33,6 +35,8 @@ void generateCode(programInfo p, FILE* o, char* name) {
     fprintf(outfile, "\n");
 
     curLabel = 0;
+    loopStartLabel = 0;
+    loopEndLabel = 0;
     for (int i = 0; i < program.ast->node.program.count; i++) {
         ASTNode* node = program.ast->node.program.nodes[i];
         if (!node) {
@@ -40,6 +44,8 @@ void generateCode(programInfo p, FILE* o, char* name) {
         } else if (node->nodeType == FUNCTION_DEF) {
             writeFunction(node);
             curLabel = 0;
+            loopStartLabel = 0;
+            loopEndLabel = 0;
         }
     }
 
@@ -166,13 +172,71 @@ void writeStatement(ASTNode* statement) {
         writeLabel(endLabel);
         fprintf(outfile, ":\n");
     } else if (statement->nodeType == WHILE) {
-
+        int saveStart = loopStartLabel;
+        int saveEnd = loopEndLabel;
+        loopStartLabel = curLabel++;
+        loopEndLabel = curLabel++;
+        writeLabel(loopStartLabel);
+        fprintf(outfile, ":\n");
+        writeExpr(statement->node.whileLoop.condition);
+        fprintf(outfile, "\tifeq ");
+        writeLabel(loopEndLabel);
+        fprintf(outfile, "\n");
+        writeBody(statement->node.whileLoop.body);
+        fprintf(outfile, "\tgoto ");
+        writeLabel(loopStartLabel);
+        fprintf(outfile, "\n");
+        writeLabel(loopEndLabel);
+        fprintf(outfile, ":\n");
+        loopStartLabel = saveStart;
+        loopEndLabel = saveEnd;
     } else if (statement->nodeType == DO_WHILE) {
-        
+        int saveStart = loopStartLabel;
+        int saveEnd = loopEndLabel;
+        loopStartLabel = curLabel++;
+        loopEndLabel = curLabel++;
+        writeLabel(loopStartLabel);
+        fprintf(outfile, ":\n");
+        writeBody(statement->node.whileLoop.body);
+        writeExpr(statement->node.whileLoop.condition);
+        fprintf(outfile, "\tifne ");
+        writeLabel(loopStartLabel);
+        fprintf(outfile, "\n");
+        writeLabel(loopEndLabel);
+        fprintf(outfile, ":\n");
+        loopStartLabel = saveStart;
+        loopEndLabel = saveEnd;
     } else if (statement->nodeType == FOR) {
-
+        int saveStart = loopStartLabel;
+        int saveEnd = loopEndLabel;
+        loopStartLabel = curLabel++;
+        loopEndLabel = curLabel++;
+        writeExpr(statement->node.forLoop.expr1);
+        writeLabel(loopStartLabel);
+        fprintf(outfile, ":\n");
+        if (statement->node.forLoop.expr2) {
+            writeExpr(statement->node.forLoop.expr2);
+            fprintf(outfile, "\tifeq ");
+            writeLabel(loopEndLabel);
+            fprintf(outfile, "\n");
+        }
+        writeBody(statement->node.forLoop.body);
+        writeExpr(statement->node.forLoop.expr3);
+        fprintf(outfile, "\tgoto ");
+        writeLabel(loopStartLabel);
+        fprintf(outfile, "\n");
+        writeLabel(loopEndLabel);
+        fprintf(outfile, ":\n");
+        loopStartLabel = saveStart;
+        loopEndLabel = saveEnd;
     } else if (statement->nodeType == CONTROL_FLOW) {
-
+        fprintf(outfile, "\tgoto ");
+        if (statement->node.controlFlow.type == CONTINUE_VAL) {
+            writeLabel(loopStartLabel);
+        } else {
+            writeLabel(loopEndLabel);
+        }
+        fprintf(outfile, "\n");
     } else {
         writeExpr(statement);
     }

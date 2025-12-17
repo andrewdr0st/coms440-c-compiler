@@ -141,9 +141,49 @@ void writeStatement(ASTNode* statement) {
     if (statement->nodeType == ASSIGNMENT) {
         writeAssignment(statement, 0);
     } else if (statement->nodeType == IF) {
+        writeExpr(statement->node.ifStatement.condition);
+        int endLabel = curLabel++;
+        fprintf(outfile, "\tifeq ");
+        writeLabel(endLabel);
+        fprintf(outfile, "\n");
+        writeBody(statement->node.ifStatement.body);
+        writeLabel(endLabel);
+        fprintf(outfile, ":\n");
+    } else if (statement->nodeType == IF_ELSE) {
+        writeExpr(statement->node.ifElseStatement.condition);
+        int endLabel = curLabel++;
+        int elseLabel = curLabel++;
+        fprintf(outfile, "\tifeq ");
+        writeLabel(elseLabel);
+        fprintf(outfile, "\n");
+        writeBody(statement->node.ifElseStatement.ifBody);
+        fprintf(outfile, "\tgoto ");
+        writeLabel(endLabel);
+        fprintf(outfile, "\n");
+        writeLabel(elseLabel);
+        fprintf(outfile, ":\n");
+        writeBody(statement->node.ifElseStatement.elseBody);
+        writeLabel(endLabel);
+        fprintf(outfile, ":\n");
+    } else if (statement->nodeType == WHILE) {
+
+    } else if (statement->nodeType == DO_WHILE) {
         
+    } else if (statement->nodeType == FOR) {
+
+    } else if (statement->nodeType == CONTROL_FLOW) {
+
     } else {
         writeExpr(statement);
+    }
+}
+
+void writeBody(ASTNode* body) {
+    for (int i = 0; i < body->node.statementBlock.count; i++) {
+        ASTNode* s = body->node.statementBlock.statements[i];
+        if (s) {
+            writeStatement(s);
+        }
     }
 }
 

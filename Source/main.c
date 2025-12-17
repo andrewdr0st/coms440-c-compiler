@@ -39,7 +39,6 @@ int main(int argc, char* argv[]) {
             initBitsets();
             lxr = createLexer(argv[2], 1);
             programInfo prog = parse(lxr);
-            printf("parse complete\n");
             generateCode(prog, lxr->outfile, lxr->outfilename);
             destroyLexer(lxr);
             destroyBitsets();

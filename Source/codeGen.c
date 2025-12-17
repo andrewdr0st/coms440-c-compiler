@@ -14,6 +14,7 @@ FILE* outfile;
 char* outfilename;
 char* filename;
 varTable* localTable;
+int curLabel;
 
 void generateCode(programInfo p, FILE* o, char* name) {
     program = p;
@@ -31,12 +32,14 @@ void generateCode(programInfo p, FILE* o, char* name) {
     }
     fprintf(outfile, "\n");
 
+    curLabel = 0;
     for (int i = 0; i < program.ast->node.program.count; i++) {
         ASTNode* node = program.ast->node.program.nodes[i];
         if (!node) {
             continue;
         } else if (node->nodeType == FUNCTION_DEF) {
             writeFunction(node);
+            curLabel = 0;
         }
     }
 
@@ -111,10 +114,8 @@ void writeFunction(ASTNode* func) {
                     writeArrayAlloc(a);
                 }
             }
-        } else if (statement->nodeType == ASSIGNMENT) {
-            writeAssignment(statement, 0);
         } else {
-            writeExpr(statement);
+            writeStatement(statement);
         }
     }
     if (!foundReturn) {
@@ -134,6 +135,16 @@ void writeSignature(fproto proto) {
         fprintf(outfile, typeToJVM(proto.paramTypes[i]));
     }
     fprintf(outfile, ")%s\n", typeToJVM(proto.returnType));
+}
+
+void writeStatement(ASTNode* statement) {
+    if (statement->nodeType == ASSIGNMENT) {
+        writeAssignment(statement, 0);
+    } else if (statement->nodeType == IF) {
+        
+    } else {
+        writeExpr(statement);
+    }
 }
 
 void writeExpr(ASTNode* expr) {
@@ -293,21 +304,74 @@ void writeArrayAlloc(ASTNode* node) {
 void writeBinOp(ASTNode* opNode) {
     char c = opNode->type.t == FLOAT_TYPE_ID ? 'f' : 'i';
     char* str;
+    int cmp = 1;
     int op = opNode->node.binaryOp.op;
     writeExpr(opNode->node.binaryOp.left);
     writeExpr(opNode->node.binaryOp.right);
     if (op == '+') {
         str = "add";
+        cmp = 0;
     } else if (op == '-') {
         str = "sub";
+        cmp = 0;
     } else if (op == '*') {
         str = "mul";
+        cmp = 0;
     } else if (op == '/') {
         str = "div";
-    } else {
+        cmp = 0;
+    } else if (op == '%') {
         str = "rem";
+        cmp = 0;
     }
-    fprintf(outfile, "\t%c%s\n", c, str);
+    if (cmp) {
+        int tLabel = curLabel++;
+        int fLabel = curLabel++;
+        int rev = 1;
+        if (op == EQ_EQ_VAL || op == NOT_EQ_VAL) {
+            fprintf(outfile, "\tif_icmpeq ");
+            if (op == NOT_EQ_VAL) {
+                rev = 0;
+            }
+        } else if (op == '>' || op == LESS_EQ_VAL) {
+            fprintf(outfile, "\tif_icmpgt ");
+            if (op == LESS_EQ_VAL) {
+                rev = 0;
+            }
+        } else if (op == '<' || op == GREATER_EQ_VAL) {
+            fprintf(outfile, "\tif_icmplt ");
+            if (op == GREATER_EQ_VAL) {
+                rev = 0;
+            }
+        }
+        writeLabel(tLabel);
+        fprintf(outfile, "\n");
+        if (rev) {
+            fprintf(outfile, "\ticonst_0\n\tgoto ");
+            writeLabel(fLabel);
+            fprintf(outfile, "\n");
+            writeLabel(tLabel);
+            fprintf(outfile, ":\n\ticonst_1\n");
+        } else {
+            fprintf(outfile, "\ticonst_1\n\tgoto ");
+            writeLabel(fLabel);
+            fprintf(outfile, "\n");
+            writeLabel(tLabel);
+            fprintf(outfile, ":\n\ticonst_0\n");
+        }
+        writeLabel(fLabel);
+        fprintf(outfile, ":\n");
+    } else {
+        fprintf(outfile, "\t%c%s\n", c, str);
+    }
+}
+
+void writeLabel(int id) {
+    char* ltext = calloc(4, 1);
+    ltext[0] = 'L';
+    sprintf(ltext + 1, "%d", id);
+    fprintf(outfile, "%s", ltext);
+    free(ltext);
 }
 
 void codeGenError(fproto f, char* description) {

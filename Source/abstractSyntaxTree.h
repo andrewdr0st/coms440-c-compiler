@@ -192,7 +192,7 @@ ASTNode* createForLoopNode(ASTNode*, ASTNode*, ASTNode*, ASTNode*);
 ASTNode* createWhileLoopNode(ASTNode*, ASTNode*);
 ASTNode* createDoWhileLoopNode(ASTNode*, ASTNode*);
 ASTNode* createControlFlowNode(int);
-ASTNode* createReturnNode(ASTNode*);
+ASTNode* createReturnNode(ASTNode*, typeInfo);
 ASTNode* createProgramNode(ASTNode**, int);
 void deleteNode(ASTNode*);
 void printAST(ASTNode*, int);

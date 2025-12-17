@@ -2,6 +2,7 @@
 #include "abstractSyntaxTree.h"
 #include "types.h"
 #include "varTable.h"
+#include "lexer.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -63,9 +64,19 @@ void writeFunction(ASTNode* func) {
             continue;
         } else if (statement->nodeType == RETURN) {
             writeExpr(statement->node.returnStatement.value);
-            fprintf(outfile, "\treturn\n");
+            if (statement->type.isArray) {
+                fprintf(outfile, "\tareturn\n");
+            } else if (statement->type.t == CHAR_TYPE_ID || statement->type.t == INT_TYPE_ID) {
+                fprintf(outfile, "\tireturn\n");
+            } else if (statement->type.t == FLOAT_TYPE_ID) {
+                fprintf(outfile, "\tfreturn\n");
+            } else {
+                fprintf(outfile, "\treturn\n");
+            }
             foundReturn = 1;
             break;
+        } else if (statement->nodeType == ASSIGNMENT) {
+            
         } else {
             writeExpr(statement);
         }
@@ -99,7 +110,7 @@ void writeExpr(ASTNode* expr) {
     } else if (expr->nodeType == FUNCTION_CALL) {
         writeFunctionCall(expr);
     } else if (expr->nodeType == UNARY_OP) {
-
+        writeUnaryOp(expr);
     } else if (expr->nodeType == BINARY_OP) {
         writeBinOp(expr);
     }
@@ -170,8 +181,17 @@ void writeFunctionCall(ASTNode* call) {
     writeSignature(proto);
 }
 
+void writeAssignment(ASTNode* assign, int dup) {
+
+}
+
 void writeUnaryOp(ASTNode* opNode) {
-    
+    char c = opNode->type.t == FLOAT_TYPE_ID ? 'f' : 'i';
+    int op = opNode->node.unaryOp.op;
+    writeExpr(opNode->node.unaryOp.expr);
+    if (op == UNARY_MINUS_VAL) {
+        fprintf(outfile, "\t%cneg\n", c);
+    }
 }
 
 void writeBinOp(ASTNode* opNode) {

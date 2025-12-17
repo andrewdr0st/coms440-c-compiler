@@ -277,7 +277,7 @@ ASTNode* parseStatement(lexer* l) {
                 typeError(l, "Return statement does not have type", tList->names[fType.t]);
             }
         }
-        node = createReturnNode(exprNode);
+        node = createReturnNode(exprNode, returnType);
         checkAndConsumeChar(l, ';');
     } else if (l->current.value == IF_VAL) {
         nextToken(l);
@@ -523,13 +523,14 @@ ASTNode* parseExpression(lexer* l) {
             pushAstStack(aStack, tmp);
             wasOp = 0;
         } else if (l->current.value == '(') {
-            parens++;
-            pushOpStack(oStack, getOp('('));
             nextToken(l);
             if (checkType(l)) {
                 parseType(l);
                 pushOpStack(oStack, getOp(CAST_VAL));
                 checkAndConsumeChar(l, ')');
+            } else {
+                parens++;
+                pushOpStack(oStack, getOp('('));
             }
             wasOp = 1;
         } else if (l->current.value == ')') {

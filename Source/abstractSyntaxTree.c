@@ -162,9 +162,10 @@ ASTNode* createControlFlowNode(int type) {
     return node;
 }
 
-ASTNode* createReturnNode(ASTNode* value) {
+ASTNode* createReturnNode(ASTNode* value, typeInfo t) {
     ASTNode* node = createNode(RETURN);
     node->node.returnStatement.value = value;
+    node->type = t;
     return node;
 }
 

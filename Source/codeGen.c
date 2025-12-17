@@ -115,12 +115,17 @@ void writeLiteral(ASTNode* lit) {
         if (lit->type.t == CHAR_TYPE_ID || lit->type.t == INT_TYPE_ID) {
             int val = atoi(str);
             if (val >= 0 && val <= 5) {
-                fprintf(outfile, "\ticonst_%s\n", str);
+                fprintf(outfile, "\ticonst_%d\n", val);
             } else {
                 fprintf(outfile, "\tbipush %s\n", str);
             }
         } else if (lit->type.t == FLOAT_TYPE_ID) {
-            fprintf(outfile, "\tfconst_%c\n", *str);
+            float val = atof(str);
+            if (val < 3.0) {
+                fprintf(outfile, "\tfconst_%c\n", *str);
+            } else {
+                fprintf(outfile, "\tldc %f", val);
+            }
         }
     }
 }
@@ -153,11 +158,11 @@ void writeFunctionCall(ASTNode* call) {
         ASTNode* argExpr = call->node.functionCall.args[i];
         writeExpr(argExpr);
         if (argExpr->type.isArray && argExpr->type.t == CHAR_TYPE_ID) {
-            fprintf(outfile, "\tinvokestatic Method lib440 java2c (Ljava/lang/String;) [C\n");
+            fprintf(outfile, "\tinvokestatic Method lib440 java2c (Ljava/lang/String;)[C\n");
         }
     }
     char* name = proto.defined ? filename : "lib440";
-    fprintf(outfile, "\tinvokestatic Method %s %s ", name, proto.name);
+    fprintf(outfile, "\tinvokestatic Method %s %s", name, proto.name);
     writeSignature(proto);
 }
 

@@ -223,7 +223,11 @@ void writeStatement(ASTNode* statement) {
             fprintf(outfile, "\n");
         }
         writeBody(statement->node.forLoop.body);
-        writeExpr(statement->node.forLoop.expr3);
+        if (statement->node.forLoop.expr3 && statement->node.forLoop.expr3->nodeType == ASSIGNMENT) {
+            writeAssignment(statement->node.forLoop.expr3, 0);
+        } else {
+            writeExpr(statement->node.forLoop.expr3);
+        }
         fprintf(outfile, "\tgoto ");
         writeLabel(loopStartLabel);
         fprintf(outfile, "\n");

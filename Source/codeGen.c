@@ -124,7 +124,7 @@ void writeLiteral(ASTNode* lit) {
             if (val < 3.0) {
                 fprintf(outfile, "\tfconst_%c\n", *str);
             } else {
-                fprintf(outfile, "\tldc %f", val);
+                fprintf(outfile, "\tldc %f\n", val);
             }
         }
     }
@@ -162,7 +162,7 @@ void writeFunctionCall(ASTNode* call) {
         }
     }
     char* name = proto.defined ? filename : "lib440";
-    fprintf(outfile, "\tinvokestatic Method %s %s", name, proto.name);
+    fprintf(outfile, "\tinvokestatic Method %s %s ", name, proto.name);
     writeSignature(proto);
 }
 

@@ -34,7 +34,9 @@
 #define ARROW_VAL 365
 #define MOD_EQ_VAL 366
 #define UNARY_MINUS_VAL 367
-#define CAST_VAL 368
+#define CHAR_CAST_VAL 368
+#define INT_CAST_VAL 369
+#define FLOAT_CAST_VAL 370
 
 #define CONST_VAL 401
 #define STRUCT_VAL 402

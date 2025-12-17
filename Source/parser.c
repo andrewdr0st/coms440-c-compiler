@@ -525,8 +525,18 @@ ASTNode* parseExpression(lexer* l) {
         } else if (l->current.value == '(') {
             nextToken(l);
             if (checkType(l)) {
-                parseType(l);
-                pushOpStack(oStack, getOp(CAST_VAL));
+                typeInfo t = parseType(l);
+                int tOp = 0;
+                if (t.t == CHAR_TYPE_ID) {
+                    tOp = CHAR_CAST_VAL;
+                } else if (t.t == INT_TYPE_ID) {
+                    tOp = INT_CAST_VAL;
+                } else if (t.t == FLOAT_TYPE_ID) {
+                    tOp = FLOAT_CAST_VAL;
+                } else {
+                    typeError(l, "invalid", "cast");
+                }
+                pushOpStack(oStack, getOp(tOp));
                 checkAndConsumeChar(l, ')');
             } else {
                 parens++;

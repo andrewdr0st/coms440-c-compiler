@@ -188,9 +188,18 @@ void writeAssignment(ASTNode* assign, int dup) {
 void writeUnaryOp(ASTNode* opNode) {
     char c = opNode->type.t == FLOAT_TYPE_ID ? 'f' : 'i';
     int op = opNode->node.unaryOp.op;
-    writeExpr(opNode->node.unaryOp.expr);
+    ASTNode* expr = opNode->node.unaryOp.expr;
+    writeExpr(expr);
     if (op == UNARY_MINUS_VAL) {
         fprintf(outfile, "\t%cneg\n", c);
+    } else if (op == CHAR_CAST_VAL || op == INT_CAST_VAL) {
+        if (expr->type.t == FLOAT_TYPE_ID) {
+            fprintf(outfile, "\tf2i\n");
+        }
+    } else if (op == FLOAT_CAST_VAL) {
+        if (expr->type.t == CHAR_TYPE_ID || expr->type.t == INT_TYPE_ID) {
+            fprintf(outfile, "\ti2f\n");
+        }
     }
 }
 

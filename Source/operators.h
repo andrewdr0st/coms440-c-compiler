@@ -1,7 +1,7 @@
 #ifndef OPERATORS_H
 #define OPERATORS_H
 
-#define OPERATOR_COUNT 33
+#define OPERATOR_COUNT 35
 #define INIT_OP_STACK_SIZE 10
 
 typedef struct {

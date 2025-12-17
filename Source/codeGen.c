@@ -182,6 +182,7 @@ void writeStatement(ASTNode* statement) {
         fprintf(outfile, "\tifeq ");
         writeLabel(loopEndLabel);
         fprintf(outfile, "\n");
+        fprintf(outfile, "\tpop\n");
         writeBody(statement->node.whileLoop.body);
         fprintf(outfile, "\tgoto ");
         writeLabel(loopStartLabel);
@@ -211,7 +212,10 @@ void writeStatement(ASTNode* statement) {
         int saveEnd = loopEndLabel;
         loopStartLabel = curLabel++;
         loopEndLabel = curLabel++;
-        writeExpr(statement->node.forLoop.expr1);
+        if (statement->node.forLoop.expr1) {
+            writeExpr(statement->node.forLoop.expr1);
+            fprintf(outfile, "\tpop\n");
+        }
         writeLabel(loopStartLabel);
         fprintf(outfile, ":\n");
         if (statement->node.forLoop.expr2) {
@@ -277,6 +281,22 @@ void writeExpr(ASTNode* expr) {
         writeBinOp(expr);
     } else if (expr->nodeType == ASSIGNMENT) {
         writeAssignment(expr, 1);
+    } else if (expr->nodeType == TERNARY_OP) {
+        writeExpr(expr->node.ternaryOp.left);
+        int tLabel = curLabel++;
+        int fLabel = curLabel++;
+        fprintf(outfile, "\tifeq ");
+        writeLabel(fLabel);
+        fprintf(outfile, "\n");
+        writeExpr(expr->node.ternaryOp.middle);
+        fprintf(outfile, "\tgoto ");
+        writeLabel(tLabel);
+        fprintf(outfile, "\n");
+        writeLabel(fLabel);
+        fprintf(outfile, ":\n");
+        writeExpr(expr->node.ternaryOp.right);
+        writeLabel(tLabel);
+        fprintf(outfile, ":\n");
     }
 }
 

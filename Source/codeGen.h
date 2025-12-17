@@ -21,6 +21,7 @@ void writeFunctionCall(ASTNode* call);
 void writeAssignment(ASTNode* assign, int dup);
 void writeUnaryOp(ASTNode* opNode);
 void writeBinOp(ASTNode* opNode);
+void writeArrayAlloc(ASTNode* node);
 void codeGenError(fproto, char* description);
 
 #endif

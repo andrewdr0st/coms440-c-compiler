@@ -13,6 +13,9 @@ varTable* createVarTable() {
 }
 
 int checkVarTable(varTable* vt, char* ident) {
+    if (!vt) {
+        return -1;
+    }
     for (int i = 0; i < vt->size; i++) {
         if (strcmp(ident, vt->idents[i]) == 0) {
             return i;

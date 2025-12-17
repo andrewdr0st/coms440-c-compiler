@@ -219,7 +219,7 @@ ASTNode* parseVarDec(lexer* l, typeInfo tInfo, char* ident, int depth) {
                     typeError(l, "Invalid input type for assignment, expected", tList->names[tInfo.t]);
                 }
             }
-            pushAstStack(stack, createVarDecAssignNode(ident, val));
+            pushAstStack(stack, createAssignmentNode(createVarNode(ident, tInfo), val, tInfo));
         } else {
             pushAstStack(stack, createVarNode(ident, tInfo));
         }
@@ -667,6 +667,15 @@ void processOpStack(lexer* l, opStack* oStack, astStack* aStack) {
             if (ti.t == 0 || n1->type.t < n2->type.t) {
                 typeError(l, "Invalid input type for assignment, expected", tList->names[n1->type.t]);
             }
+        }
+        if (opE.op == PLUS_EQ_VAL) {
+            n2 = createBinaryOpNode('+', n1, n2, ti);
+        } else if (opE.op == MINUS_EQ_VAL) {
+            n2 = createBinaryOpNode('-', n1, n2, ti);
+        } else if (opE.op == MULT_EQ_VAL) {
+            n2 = createBinaryOpNode('*', n1, n2, ti);
+        } else if (opE.op == DIV_EQ_VAL) {
+            n2 = createBinaryOpNode('/', n1, n2, ti);
         }
         pushAstStack(aStack, createAssignmentNode(n1, n2, n1->type));
     }

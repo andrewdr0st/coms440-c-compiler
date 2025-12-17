@@ -35,9 +35,33 @@ void generateCode(programInfo p, FILE* o, char* name) {
         ASTNode* node = program.ast->node.program.nodes[i];
         if (!node) {
             continue;
-        } if (node->nodeType == FUNCTION_DEF) {
+        } else if (node->nodeType == FUNCTION_DEF) {
             writeFunction(node);
         }
+    }
+
+    int foundAssign = 0;
+    for (int i = 0; i < program.ast->node.program.count; i++) {
+        ASTNode* node = program.ast->node.program.nodes[i];
+        if (!node) {
+            continue;
+        } if (node->nodeType == VAR_DEC) {
+            for (int j = 0; j < node->node.varDec.count; j++) {
+                ASTNode* a = node->node.varDec.decList[j];
+                if (!foundAssign && (a->nodeType == ASSIGNMENT || a->nodeType == VAR_DEC_ARRAY)) {
+                    foundAssign = 1;
+                    fprintf(outfile, ".method <clinit> : ()V\n.code stack %d locals 0\n", STACK_COUNT);
+                }
+                if (a->nodeType == ASSIGNMENT) {
+                    writeAssignment(a, 0);
+                } else if (a->nodeType == VAR_DEC_ARRAY) {
+                    writeArrayAlloc(a);
+                }
+            }
+        }
+    }
+    if (foundAssign) {
+        fprintf(outfile, ".end code\n.end method\n\n");
     }
 
     //init function
@@ -75,8 +99,20 @@ void writeFunction(ASTNode* func) {
             }
             foundReturn = 1;
             break;
+        } else if (statement->nodeType == VAR_DEC) {
+            for (int i = 0; i < statement->node.varDec.count; i++) {
+                ASTNode* a = statement->node.varDec.decList[i];
+                if (!a) {
+                    continue;
+                }
+                if (a->nodeType == ASSIGNMENT) {
+                    writeAssignment(a, 0);
+                } else if (a->nodeType == VAR_DEC_ARRAY) {
+                    writeArrayAlloc(a);
+                }
+            }
         } else if (statement->nodeType == ASSIGNMENT) {
-            
+            writeAssignment(statement, 0);
         } else {
             writeExpr(statement);
         }
@@ -113,6 +149,8 @@ void writeExpr(ASTNode* expr) {
         writeUnaryOp(expr);
     } else if (expr->nodeType == BINARY_OP) {
         writeBinOp(expr);
+    } else if (expr->nodeType == ASSIGNMENT) {
+        writeAssignment(expr, 1);
     }
 }
 
@@ -162,7 +200,7 @@ void writeVariable(ASTNode* var, int store) {
     } else {
         idx = checkVarTable(program.variables, str);
         varType = program.variables->types[idx];
-        char* getset = store ? "set" : "get";
+        char* getset = store ? "put" : "get";
         fprintf(outfile, "\t%sstatic Field %s %s %s\n", getset, filename, str, typeToJVM(varType));
     }
 }
@@ -182,7 +220,11 @@ void writeFunctionCall(ASTNode* call) {
 }
 
 void writeAssignment(ASTNode* assign, int dup) {
-
+    writeExpr(assign->node.assignment.value);
+    if (dup) {
+        fprintf(outfile, "\tdup\n");
+    }
+    writeVariable(assign->node.assignment.target, 1);
 }
 
 void writeUnaryOp(ASTNode* opNode) {
@@ -200,6 +242,39 @@ void writeUnaryOp(ASTNode* opNode) {
         if (expr->type.t == CHAR_TYPE_ID || expr->type.t == INT_TYPE_ID) {
             fprintf(outfile, "\ti2f\n");
         }
+    }
+}
+
+void writeArrayAlloc(ASTNode* node) {
+    char* str = node->node.varDecArray.name;
+    int idx;
+    typeInfo varType;
+    writeExpr(node->node.varDecArray.length);
+    if ((idx = checkVarTable(localTable, str)) >= 0) {
+        varType = localTable->types[idx];
+        char* t = "int";
+        if (varType.t == CHAR_TYPE_ID) {
+            t = "char";
+        } else if (varType.t == FLOAT_TYPE_ID) {
+            t = "float";
+        }
+        fprintf(outfile, "\tnewarray %s\n", t);
+        if (idx < 4) {
+            fprintf(outfile, "\tastore_%d\n", idx);
+        } else {
+            fprintf(outfile, "\tastore %d\n", idx);
+        }
+    } else {
+        idx = checkVarTable(program.variables, str);
+        varType = program.variables->types[idx];
+        char* t = "int";
+        if (varType.t == CHAR_TYPE_ID) {
+            t = "char";
+        } else if (varType.t == FLOAT_TYPE_ID) {
+            t = "float";
+        }
+        fprintf(outfile, "\tnewarray %s\n", t);
+        fprintf(outfile, "\tputstatic Field %s %s %s\n", filename, str, typeToJVM(varType));
     }
 }
 

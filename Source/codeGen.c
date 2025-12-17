@@ -192,7 +192,7 @@ void writeVariable(ASTNode* var, int store) {
         } else if (varType.t == FLOAT_TYPE_ID) {
             c = 'f';
         }
-        char* loadstore = store ? "store" : "load";
+        char* loadstore = store && !arr ? "store" : "load";
         if (idx < 4) {
             fprintf(outfile, "\t%c%s_%d\n", c, loadstore, idx);
         } else {
@@ -201,7 +201,7 @@ void writeVariable(ASTNode* var, int store) {
     } else {
         idx = checkVarTable(program.variables, str);
         varType = program.variables->types[idx];
-        char* getset = store ? "put" : "get";
+        char* getset = store && !arr ? "put" : "get";
         fprintf(outfile, "\t%sstatic Field %s %s %s\n", getset, filename, str, typeToJVM(varType));
     }
     if (arr) {

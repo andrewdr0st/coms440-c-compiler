@@ -237,6 +237,17 @@ void writeStatement(ASTNode* statement) {
             writeLabel(loopEndLabel);
         }
         fprintf(outfile, "\n");
+    } else if (statement->nodeType == RETURN) {
+        writeExpr(statement->node.returnStatement.value);
+        if (statement->type.isArray) {
+            fprintf(outfile, "\tareturn\n");
+        } else if (statement->type.t == CHAR_TYPE_ID || statement->type.t == INT_TYPE_ID) {
+            fprintf(outfile, "\tireturn\n");
+        } else if (statement->type.t == FLOAT_TYPE_ID) {
+            fprintf(outfile, "\tfreturn\n");
+        } else {
+            fprintf(outfile, "\treturn\n");
+        }
     } else {
         writeExpr(statement);
     }

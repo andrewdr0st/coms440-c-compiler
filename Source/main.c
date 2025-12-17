@@ -4,7 +4,7 @@
 #include "parser.h"
 #include "codeGen.h"
 
-#define VERSION_RELEASE "Version 0.5, released 17 December, 2025"
+#define VERSION_RELEASE "Version 0.6, released 17 December, 2025"
 
 lexer* lxr;
 
@@ -45,7 +45,7 @@ int main(int argc, char* argv[]) {
         }
     }
     if (fail) {
-        fprintf(stderr, "Invlaid command\nUsage: mycc -mode infile\nValid modes:\n    -1: compiler information\n    -2: lexer\n    -3: parser\n    -4: type checking");
+        fprintf(stderr, "Invlaid command\nUsage: mycc -mode infile\nValid modes:\n    -1: compiler information\n    -2: lexer\n    -3: parser\n    -4: type checking\n    -5/6: code gen");
         return 1;
     }
     return 0;

@@ -141,7 +141,7 @@ void writeExpr(ASTNode* expr) {
         return;
     } else if (expr->nodeType == LITERAL) {
         writeLiteral(expr);
-    } else if (expr->nodeType == VAR) {
+    } else if (expr->nodeType == VAR || expr->nodeType == ARRAY_ACCESS) {
         writeVariable(expr, 0);
     } else if (expr->nodeType == FUNCTION_CALL) {
         writeFunctionCall(expr);
@@ -173,14 +173,15 @@ void writeLiteral(ASTNode* lit) {
             if (val < 3.0) {
                 fprintf(outfile, "\tfconst_%c\n", *str);
             } else {
-                fprintf(outfile, "\tldc %f\n", val);
+                fprintf(outfile, "\tldc %ff\n", val);
             }
         }
     }
 }
 
 void writeVariable(ASTNode* var, int store) {
-    char* str = var->node.var.name;
+    int arr = var->nodeType == ARRAY_ACCESS;
+    char* str = arr ? var->node.arrayAccess.array->node.var.name : var->node.var.name;
     int idx;
     typeInfo varType;
     if ((idx = checkVarTable(localTable, str)) >= 0) {
@@ -202,6 +203,19 @@ void writeVariable(ASTNode* var, int store) {
         varType = program.variables->types[idx];
         char* getset = store ? "put" : "get";
         fprintf(outfile, "\t%sstatic Field %s %s %s\n", getset, filename, str, typeToJVM(varType));
+    }
+    if (arr) {
+        writeExpr(var->node.arrayAccess.index);
+        char c = 'i';
+        if (varType.t == FLOAT_TYPE_ID) {
+            c = 'f';
+        }
+        if (store) {
+            fprintf(outfile, "\tdup2_x1\n\tpop2\n");
+            fprintf(outfile, "\t%castore\n", c);
+        } else {
+            fprintf(outfile, "\t%caload\n", c);
+        }
     }
 }
 

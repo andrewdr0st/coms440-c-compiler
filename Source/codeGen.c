@@ -7,7 +7,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-#define STACK_COUNT 16
+#define STACK_COUNT 32
 
 programInfo program;
 FILE* outfile;

@@ -182,7 +182,6 @@ void writeStatement(ASTNode* statement) {
         fprintf(outfile, "\tifeq ");
         writeLabel(loopEndLabel);
         fprintf(outfile, "\n");
-        fprintf(outfile, "\tpop\n");
         writeBody(statement->node.whileLoop.body);
         fprintf(outfile, "\tgoto ");
         writeLabel(loopStartLabel);
@@ -214,7 +213,6 @@ void writeStatement(ASTNode* statement) {
         loopEndLabel = curLabel++;
         if (statement->node.forLoop.expr1) {
             writeExpr(statement->node.forLoop.expr1);
-            fprintf(outfile, "\tpop\n");
         }
         writeLabel(loopStartLabel);
         fprintf(outfile, ":\n");
@@ -375,6 +373,9 @@ void writeFunctionCall(ASTNode* call) {
     char* name = proto.defined ? filename : "lib440";
     fprintf(outfile, "\tinvokestatic Method %s %s ", name, proto.name);
     writeSignature(proto);
+    if (call->node.functionCall.protoId == 1) {
+        fprintf(outfile, "\tpop\n");
+    }
 }
 
 void writeAssignment(ASTNode* assign, int dup) {

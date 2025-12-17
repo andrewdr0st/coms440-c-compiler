@@ -143,7 +143,11 @@ void writeVariable(ASTNode* var, int store) {
             c = 'f';
         }
         char* loadstore = store ? "store" : "load";
-        fprintf(outfile, "\t%c%s_%d\n", c, loadstore, idx);
+        if (idx < 4) {
+            fprintf(outfile, "\t%c%s_%d\n", c, loadstore, idx);
+        } else {
+            fprintf(outfile, "\t%c%s %d\n", c, loadstore, idx);
+        }
     } else {
         idx = checkVarTable(program.variables, str);
         varType = program.variables->types[idx];

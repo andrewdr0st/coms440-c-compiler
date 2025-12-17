@@ -61,7 +61,7 @@ void generateCode(programInfo p, FILE* o, char* name) {
         }
     }
     if (foundAssign) {
-        fprintf(outfile, ".end code\n.end method\n\n");
+        fprintf(outfile, "\treturn\n.end code\n.end method\n\n");
     }
 
     //init function

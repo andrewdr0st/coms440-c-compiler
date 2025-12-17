@@ -526,6 +526,11 @@ ASTNode* parseExpression(lexer* l) {
             parens++;
             pushOpStack(oStack, getOp('('));
             nextToken(l);
+            if (checkType(l)) {
+                parseType(l);
+                pushOpStack(oStack, getOp(CAST_VAL));
+                checkAndConsumeChar(l, ')');
+            }
             wasOp = 1;
         } else if (l->current.value == ')') {
             if (parens == 0) {

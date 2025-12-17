@@ -12,7 +12,7 @@ int main(int argc, char* argv[]) {
     int fail = 1;
     if (argc > 1 && argv[1][0] == '-') {
 	    int mode = atoi(argv[1] + 1);
-        if (mode > 0 && mode < 6) fail = 0;
+        if (mode > 0 && mode < 7) fail = 0;
         if (mode > 1 && argc < 3) {
             fprintf(stderr, "An input file must be provided\n");
             return 1;
@@ -35,7 +35,7 @@ int main(int argc, char* argv[]) {
             parse(lxr);
             destroyLexer(lxr);
             destroyBitsets();
-        } else if (mode == 5) {
+        } else if (mode == 5 || mode == 6) {
             initBitsets();
             lxr = createLexer(argv[2], 1);
             programInfo prog = parse(lxr);

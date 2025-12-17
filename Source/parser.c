@@ -16,6 +16,7 @@ varTable* localVarTable;
 protoTable* functionProtos;
 structDefTable* structDefs;
 int currentFunc = 0;
+int inLoop = 0;
 
 programInfo parse(lexer* l) {
     tList = createTypeList();
@@ -260,6 +261,9 @@ ASTNode* parseStatement(lexer* l) {
         nextToken(l);
         node = NULL;
     } else if (l->current.value == CONTINUE_VAL || l->current.value == BREAK_VAL) {
+        if (!inLoop) {
+            parserError(l, "Control flow statement found outside of loop");
+        }
         node = createControlFlowNode(l->current.value);
         nextToken(l);
         checkAndConsumeChar(l, ';');
@@ -283,6 +287,9 @@ ASTNode* parseStatement(lexer* l) {
         nextToken(l);
         checkAndConsumeChar(l, '(');
         exprNode = parseExpression(l);
+        if (exprNode->type.t < 1 || exprNode->type.t > 3 || exprNode->type.isArray) {
+            typeError(l, "Conditional expression must be a", "numerical type");
+        }
         checkAndConsumeChar(l, ')');
         sBlockNode = parseStatementBlock(l);
         if (l->current.value == ELSE_VAL) {
@@ -303,30 +310,45 @@ ASTNode* parseStatement(lexer* l) {
         checkAndConsumeChar(l, ';');
         if (l->current.value != ';') {
             exprNode2 = parseExpression(l);
+            if (exprNode2->type.t < 1 || exprNode2->type.t > 3 || exprNode->type.isArray) {
+                typeError(l, "Conditional expression must be a", "numerical type");
+            }
         }
         checkAndConsumeChar(l, ';');
         if (l->current.value != ')') {
             exprNode3 = parseExpression(l);
         }
         checkAndConsumeChar(l, ')');
+        inLoop++;
         sBlockNode = parseStatementBlock(l);
+        inLoop--;
         node = createForLoopNode(exprNode, exprNode2, exprNode3, sBlockNode);
     } else if (l->current.value == WHILE_VAL) {
         nextToken(l);
         checkAndConsumeChar(l, '(');
         exprNode = parseExpression(l);
+        if (exprNode->type.t < 1 || exprNode->type.t > 3 || exprNode->type.isArray) {
+            typeError(l, "Conditional expression must be a", "numerical type");
+        }
         checkAndConsumeChar(l, ')');
+        inLoop++;
         sBlockNode = parseStatementBlock(l);
+        inLoop--;
         node = createWhileLoopNode(exprNode, sBlockNode);
     } else if (l->current.value == DO_VAL) {
         nextToken(l);
+        inLoop++;
         sBlockNode = parseStatementBlock(l);
+        inLoop--;
         if (l->current.value != WHILE_VAL) {
             parserError(l, "Expected keyword while");
         }
         nextToken(l);
         checkAndConsumeChar(l, '(');
         exprNode = parseExpression(l);
+        if (exprNode->type.t < 1 || exprNode->type.t > 3 || exprNode->type.isArray) {
+            typeError(l, "Conditional expression must be a", "numerical type");
+        }
         checkAndConsumeChar(l, ')');
         node = createDoWhileLoopNode(exprNode, sBlockNode);
     } else {
